@@ -1,0 +1,785 @@
+/* Campaign canvas: Framer-style chrome around a pan-and-zoom world of email frames. */
+/* On a board, a sideways swipe (Magic Mouse, trackpad) moves the board, never back or forward a page. */
+html:has(.cc-page), html:has(.cc-page) body { overscroll-behavior-x: none; }
+.cc-page { position: fixed; inset: 0; display: flex; flex-direction: column; background: #FFFFFF; color: #18181B; font-size: 13px; }
+.cc-page button { font: inherit; }
+
+.cc-topbar { height: 52px; flex-shrink: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; border-bottom: 1px solid #ECECEE; }
+.cc-topbar-left, .cc-topbar-right { display: flex; align-items: center; gap: 8px; }
+.cc-topbar-right { justify-content: flex-end; }
+.cc-topbar-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.cc-topbar-title strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.cc-topbar-title span { color: #71717A; }
+.cc-menu-anchor { position: relative; }
+.cc-brand { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 6px; border: 1px solid #ECECEE; border-radius: 9px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06); font-weight: 600; color: #18181B; cursor: pointer; }
+.cc-brand svg:last-child { color: #71717A; }
+.cc-brand-mark { width: 24px; height: 24px; flex: none; }
+.cc-brand-menu, .cc-zoom-menu { position: absolute; z-index: 40; min-width: 200px; padding: 4px; border: 1px solid #ECECEE; border-radius: 10px; background: #FFFFFF; box-shadow: 0 12px 32px rgba(24, 24, 27, 0.16); }
+.cc-brand-menu { top: calc(100% + 6px); left: 0; }
+.cc-brand-menu button, .cc-zoom-menu button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #18181B; text-align: left; cursor: pointer; }
+.cc-brand-menu button:hover, .cc-zoom-menu button:hover:not(:disabled) { background: #F4F4F5; }
+.cc-zoom-menu button:disabled { color: #A1A1AA; cursor: default; }
+.cc-zoom-menu kbd { font: inherit; font-size: 11px; color: #A1A1AA; }
+.cc-secondary { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid #ECECEE; border-radius: 9px; background: #F7F7F8; color: #18181B; font-weight: 500; cursor: pointer; }
+.cc-secondary:hover { background: #F0F0F2; }
+.cc-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 15px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #33ADFF 0%, #18A0FB 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(24, 160, 251, 0.35); color: #FFFFFF; font-weight: 600; cursor: pointer; }
+
+.cc-body { flex: 1; min-height: 0; display: flex; }
+
+/* Left panel */
+.cc-left { width: 248px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid #ECECEE; background: #FFFFFF; min-height: 0; }
+.cc-tabs { display: flex; gap: 2px; padding: 10px 10px 8px; }
+.cc-tabs button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #52525B; cursor: pointer; }
+.cc-tabs button.is-on { background: #F4F4F5; color: #18181B; font-weight: 600; }
+/* The editor's and the component studio's left panel: a slim icon rail of its sections (PanelRail.jsx), as in
+   Figma or Beefree, beside the open section. Selected is the canvas toolbar's own selected style. */
+.cc-editor-left.has-rail { flex-direction: row; }
+.cc-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 44px; flex: 0 0 44px; padding: 10px 0; background: #FAFAFA; }
+.cc-rail button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #71717A; cursor: pointer; }
+.cc-rail button:hover { background: #F1F1F3; color: #18181B; }
+.cc-rail button.is-on { background: #E9F5FF; color: #0A79CC; }
+.cc-rail button:focus-visible { outline: 2px solid #18A0FB; outline-offset: 1px; }
+.cc-rail-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.cc-rail-title { margin: 0; padding: 14px 12px 10px; font-size: 13px; font-weight: 600; line-height: 18px; color: #18181B; }
+.cc-rail-panel > .cc-left-scroll, .cc-rail-panel > .eds-component-library { flex: 1; min-height: 0; overflow: auto; }
+.cc-rail-panel > .cc-left-scroll { border-top: 0; }
+.cc-search { display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 10px 10px; padding: 0 12px; border: 1px solid #E4E4E7; border-radius: 999px; background: #FFFFFF; color: #A1A1AA; }
+.cc-search:focus-within { border-color: #A1A1AA; }
+.cc-search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 12px; color: #18181B; outline: none; }
+.cc-left-scroll { flex: 1; overflow: auto; border-top: 1px solid #F4F4F5; padding-bottom: 16px; }
+.cc-section-title { padding: 12px 14px 6px; font-size: 12px; font-weight: 600; color: #18181B; }
+.cc-empty-note { margin: 0; padding: 6px 14px; font-size: 12px; color: #71717A; list-style: none; }
+.cc-tree, .cc-tree-blocks { list-style: none; margin: 0; padding: 0; }
+.cc-tree { padding: 0 8px; }
+.cc-tree-email { display: flex; align-items: center; border-radius: 8px; }
+.cc-tree-email:hover { background: #F7F7F8; }
+.cc-tree-email.is-selected { background: #E9F5FF; }
+.cc-tree-toggle { display: flex; align-items: center; justify-content: center; width: 22px; height: 36px; border: 0; background: transparent; color: #71717A; cursor: pointer; flex-shrink: 0; }
+.cc-tree-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 0; border: 0; background: transparent; color: #18181B; text-align: left; cursor: pointer; }
+.cc-tree-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 500; }
+.cc-tree-email.is-selected .cc-tree-text { font-weight: 600; }
+.cc-status { flex-shrink: 0; height: 18px; padding: 0 6px; border-radius: 999px; background: #F4F4F5; color: #52525B; font-size: 10px; font-weight: 500; line-height: 18px; }
+.cc-status.is-approved { background: #DCFCE7; color: #15803D; }
+.cc-status.is-in_review { background: #E9F5FF; color: #0A79CC; }
+.cc-status.is-changes_requested { background: #FEF3C7; color: #92400E; }
+.cc-tree-blocks { padding: 0 0 6px 22px; }
+.cc-tree-blocks button { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: #3F3F46; font-size: 12px; text-align: left; cursor: pointer; }
+.cc-tree-blocks button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cc-tree-blocks button svg { flex-shrink: 0; color: #9747FF; }
+.cc-tree-blocks button:hover { background: #F4F4F5; }
+
+/* Canvas */
+.cc-canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #F1F1F3; }
+.cc-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; }
+.cc-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.cc-canvas.is-animating .cc-world { transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cc-row-title { position: absolute; left: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; transform-origin: 0 0; transform: scale(var(--inv)) translateY(calc(-100% - 36px)); pointer-events: none; }
+.cc-row-title strong { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.cc-row-title > span:not(.eds-presence-stack) { font-size: 12px; color: #71717A; max-width: 520px; overflow: hidden; text-overflow: ellipsis; }
+.cc-row.is-selected .cc-row-title strong { color: #0A79CC; }
+.cc-world.is-far .cc-frame-label { display: none; }
+.cc-world.is-far .cc-row-title { transform: scale(var(--inv)) translateY(calc(-100% - 10px)); }
+.cc-world.is-far .cc-row-title > span:not(.eds-presence-stack) { display: none; }
+.cc-frame { position: absolute; }
+.cc-frame-label { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 500; color: #71717A; transform-origin: 0 0; transform: scale(var(--inv)) translateY(calc(-100% - 8px)); pointer-events: none; }
+.cc-frame-label span { font-weight: 400; color: #A1A1AA; }
+.cc-frame.is-selected .cc-frame-label { color: #0A79CC; font-weight: 600; }
+.cc-frame.is-selected .cc-frame-label span { color: #5AA9E6; }
+.cc-frame-paper { position: absolute; inset: 0; overflow: hidden; background: #FFFFFF; box-shadow: 0 0 0 calc(1px * var(--inv)) rgba(24, 24, 27, 0.08), 0 calc(4px * var(--inv)) calc(14px * var(--inv)) rgba(24, 24, 27, 0.07); }
+.cc-frame.is-dark .cc-frame-paper { background: #161616; }
+.cc-frame.is-selected .cc-frame-paper { box-shadow: 0 0 0 calc(2px * var(--inv)) #18A0FB, 0 calc(6px * var(--inv)) calc(18px * var(--inv)) rgba(24, 160, 251, 0.18); }
+.cc-frame-paper iframe { position: absolute; top: 0; left: 0; display: block; border: 0; pointer-events: none; background: transparent; }
+/* A new version draws out of sight, then swaps in; only the first one fades. */
+.cc-frame-paper iframe.is-next { visibility: hidden; }
+.cc-frame-paper iframe.is-first { animation: cc-frame-in 0.18s ease-out; }
+@keyframes cc-frame-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-frame-paper iframe.is-first { animation: none; } }
+.cc-frame-skeleton { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 24px; padding: 40px; }
+.cc-frame-skeleton span { height: 24px; border-radius: 6px; background: linear-gradient(90deg, #F1F1F3, #E7E7EA, #F1F1F3); background-size: 200% 100%; animation: cc-shimmer 1.4s ease-in-out infinite; }
+.cc-frame-skeleton span:first-child { height: 160px; }
+.cc-frame-skeleton span:nth-child(3) { width: 70%; }
+.cc-frame.is-dark .cc-frame-skeleton span { background: linear-gradient(90deg, #232323, #2C2C2C, #232323); background-size: 200% 100%; }
+@keyframes cc-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .cc-frame-skeleton span { animation: none; } .cc-canvas.is-animating .cc-world { transition: none; } }
+.cc-frame-error { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #52525B; font-size: calc(14px * var(--inv)); }
+.cc-frame-error p { margin: 0; }
+.cc-frame-error button { display: inline-flex; align-items: center; gap: 6px; height: calc(32px * var(--inv)); padding: 0 calc(12px * var(--inv)); border: 1px solid #ECECEE; border-radius: calc(8px * var(--inv)); background: #FFFFFF; font-size: calc(13px * var(--inv)); cursor: pointer; }
+.cc-frame-hit { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: transparent; cursor: default; }
+.cc-frame-hit:focus-visible { outline: calc(3px * var(--inv)) solid #18A0FB; outline-offset: calc(4px * var(--inv)); }
+/* Hand/Space belongs to the viewport, even over the live iframe and its portalled controls.
+   Otherwise the email canvas forwards iframe-local coordinates and selects content during a pan. */
+.cc-viewport:is(.is-panning-tool, .is-panning) .cc-world,
+.cc-viewport:is(.is-panning-tool, .is-panning) .cc-world *,
+.cc-viewport:is(.is-panning-tool, .is-panning) ~ .cc-overlay-root,
+.cc-viewport:is(.is-panning-tool, .is-panning) ~ .cc-overlay-root * { pointer-events: none !important; }
+.cc-canvas .cc-viewport.is-panning .cc-world { transition: none; }
+.cc-center-note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; color: #52525B; }
+.cc-center-note strong { color: #18181B; font-size: 15px; }
+
+/* Bottom toolbar */
+.cc-toolbar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20; width: max-content; display: flex; align-items: center; gap: 4px; padding: 6px; border: 1px solid #ECECEE; border-radius: 14px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(24, 24, 27, 0.12); }
+.cc-toolbar > button:not(.cc-fit) { display: flex; padding: 8px; border: 0; border-radius: 9px; background: transparent; color: #3F3F46; cursor: pointer; }
+.cc-toolbar > button:not(.cc-fit):hover { background: #F4F4F5; }
+.cc-toolbar > button.is-on { background: #E9F5FF; color: #0A79CC; }
+.cc-toolbar-divider { width: 1px; height: 22px; margin: 0 4px; background: #ECECEE; }
+.cc-zoom { position: relative; }
+.cc-zoom-button { display: flex; align-items: center; gap: 6px; height: 33px; padding: 0 10px; border: 0; border-radius: 9px; background: #F4F4F5; color: #18181B; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cc-zoom-menu { bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); }
+.cc-fit { height: 33px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #3F3F46; font-weight: 500; cursor: pointer; }
+.cc-fit:hover { background: #F4F4F5; }
+.cc-weight { display: inline-flex; align-items: center; gap: 6px; height: 33px; padding: 0 10px; border-radius: 9px; white-space: nowrap; color: #52525B; font-weight: 500; font-variant-numeric: tabular-nums; cursor: default; }
+.cc-weight.is-near { background: #FEF3C7; color: #92400E; }
+.cc-weight.is-over { background: #FEE2E2; color: #B91C1C; }
+
+/* Right panel */
+.cc-right { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid #ECECEE; background: #FFFFFF; min-height: 0; }
+.cc-right-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid #F4F4F5; }
+.cc-right-head > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.cc-right-head strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-right-head small { font-size: 11px; color: #71717A; }
+.cc-right-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; background: #F4F4F5; color: #3F3F46; display: flex; align-items: center; justify-content: center; }
+.cc-right-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.cc-right-text { margin: 0; color: #3F3F46; line-height: 19px; }
+.cc-right-hint { margin: 0; color: #71717A; font-size: 12px; line-height: 18px; }
+.cc-fields { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.cc-fields dt { font-size: 11px; color: #71717A; margin-bottom: 3px; }
+.cc-fields dd { margin: 0; font-size: 13px; color: #18181B; line-height: 18px; overflow-wrap: anywhere; }
+.cc-fields em { color: #A1A1AA; font-style: normal; }
+
+@media (max-width: 900px) {
+  .cc-left, .cc-right { display: none; }
+}
+
+/* Shared menu pieces */
+.cc-menu-divider { display: block; height: 1px; margin: 4px 6px; background: #ECECEE; }
+.cc-menu-check { color: #0A79CC; font-weight: 600; }
+.cc-menu-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #E9F5FF; color: #0A79CC; font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; }
+.cc-brand-menu button:disabled { color: #A1A1AA; cursor: default; }
+.cc-brand-menu button:disabled:hover { background: transparent; }
+
+/* The email editor on the campaign canvas */
+.eds-prototype-editor.cc-page { position: fixed; inset: 0; background: #FFFFFF; }
+.eds-prototype-editor.cc-page .eds-prototype-shell { height: 100%; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; min-height: 52px; height: 52px; padding: 0 12px; gap: 12px; border: 0; background: #FFFFFF; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-leading { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-title { justify-content: center; gap: 8px; min-width: 0; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-title > input { width: auto; max-width: min(42ch, 30vw); font-size: 14px; font-weight: 600; text-align: center; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-actions { justify-content: flex-end; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas .ui-button { height: 34px; min-height: 34px; }
+/* On a phone the bar wraps, so Preview as and the other actions stay on screen. */
+@media (max-width: 640px) {
+  .eds-prototype-toolbar .builder-toolbar.is-canvas { display: flex; flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+  .eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-title { flex: 1 1 0; }
+  .eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-actions { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-start; }
+}
+.cc-topbar-divider { width: 1px; height: 20px; margin: 0 6px; background: #ECECEE; flex-shrink: 0; }
+.cc-icon-button { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: #3F3F46; cursor: pointer; }
+.cc-icon-button:hover:not(:disabled) { background: #F4F4F5; }
+.cc-icon-button:disabled { color: #C4C4C9; cursor: default; }
+.cc-segments { display: flex; padding: 2px; border-radius: 9px; background: #F4F4F5; }
+.cc-segments button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: #52525B; font-size: 12px; cursor: pointer; }
+.cc-segments button[aria-pressed="true"] { background: #FFFFFF; color: #18181B; font-weight: 600; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); }
+
+.eds-prototype-workspace.cc-body { background: #F1F1F3; }
+.cc-editor-left { overflow: hidden; }
+.cc-editor-left > .eds-library-tabs, .cc-editor-left > section, .cc-editor-left > div:not(.cc-tabs):not(.cc-left-scroll):not(.cc-rail):not(.cc-rail-panel) { flex: 1; min-height: 0; overflow: auto; }
+.cc-editor-left .eds-outline.is-compact { padding: 0 0 8px 18px; }
+.cc-editor-left .eds-outline.is-compact ol { margin: 0; }
+.cc-status.is-editing { background: #E9F5FF; color: #0A79CC; }
+.eds-prototype-workspace .eds-prototype-canvas { position: relative; background: #F1F1F3; }
+.cc-editor-canvas { position: absolute; inset: 0; }
+.cc-editor-canvas.is-placing .cc-world { visibility: hidden; }
+
+.cc-editor-right.eds-prototype-inspector { width: 300px; flex: 0 0 300px; border-left: 1px solid #ECECEE; display: flex; flex-direction: column; }
+.cc-right-tabs { display: flex; align-items: center; gap: 2px; padding: 10px 10px 8px; border-bottom: 1px solid #F4F4F5; flex-shrink: 0; }
+.cc-right-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #52525B; font-size: 13px; cursor: pointer; position: relative; }
+.cc-right-tabs button:hover { background: #F7F7F8; }
+.cc-right-tabs button.is-on { background: #F4F4F5; color: #18181B; font-weight: 600; }
+.cc-right-tabs .cc-assistant-icon { color: #18A0FB; }
+.cc-right-tab-icons { margin-left: auto; display: flex; gap: 2px; }
+.cc-right-tab-icons button { width: 32px; padding: 0; justify-content: center; }
+.cc-right-tab-icons .eds-panel-tab-count { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: #18A0FB; color: #FFFFFF; font-size: 9px; font-weight: 700; line-height: 15px; box-sizing: border-box; }
+
+/* The live desktop frame and the overlays it draws in screen space */
+.cc-frame.is-live { height: auto; }
+.cc-live-frame { position: relative; background: #FFFFFF; box-shadow: 0 0 0 calc(2px * var(--inv)) #18A0FB, 0 calc(6px * var(--inv)) calc(18px * var(--inv)) rgba(24, 160, 251, 0.16); }
+.cc-frame.is-live .cc-frame-label { color: #0A79CC; font-weight: 600; }
+.cc-frame.is-live .cc-frame-label span { color: #5AA9E6; }
+.cc-row.is-focused .cc-row-title strong { color: #0A79CC; }
+.cc-row-title em { font-style: normal; font-size: 11px; font-weight: 600; color: #FFFFFF; background: #18A0FB; padding: 2px 8px; border-radius: 999px; }
+.cc-row.is-switchable .cc-frame-hit { cursor: pointer; }
+.cc-row.is-switchable .cc-frame:hover .cc-frame-paper { box-shadow: 0 0 0 calc(2px * var(--inv)) rgba(24, 160, 251, 0.55), 0 calc(4px * var(--inv)) calc(14px * var(--inv)) rgba(24, 24, 27, 0.08); }
+.eds-canvas-scroll.is-embedded { flex: none; overflow: visible; padding: 0 !important; background: transparent !important; min-height: 0; }
+.eds-canvas-scroll.is-embedded .eds-canvas-stage { width: 100% !important; }
+.cc-overlay-root { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.cc-overlay-root > :not(.eds-selection-box):not(.eds-selection-label):not(.eds-canvas-drop-line):not(.eds-remote-box):not(.eds-remote-tag):not(.eds-device-tag):not(.eds-when-tag) { pointer-events: auto; }
+/* Selection captions can overlap the email's settings label. Only their actual
+   controls should intercept a click; the descriptive text must let it through. */
+.cc-overlay-root > .eds-selection-label button { pointer-events: auto; }
+
+/* Dropping from the library onto another email */
+.cc-cross-drop { position: absolute; z-index: 3; height: calc(4px * var(--inv)); margin-top: calc(-2px * var(--inv)); border-radius: 999px; background: #18A0FB; box-shadow: 0 0 0 calc(3px * var(--inv)) rgba(24, 160, 251, 0.22); pointer-events: none; }
+.cc-cross-drop span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--inv)); padding: 4px 10px; border-radius: 999px; background: #18A0FB; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.cc-row.is-drop-target .cc-frame-paper { box-shadow: 0 0 0 calc(2px * var(--inv)) rgba(24, 160, 251, 0.6), 0 calc(6px * var(--inv)) calc(18px * var(--inv)) rgba(24, 160, 251, 0.18); }
+.cc-drop-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 25; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: #1F1F23; color: #F4F4F5; font-size: 12px; white-space: nowrap; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); pointer-events: none; }
+.cc-drop-banner strong { font-weight: 600; }
+
+/* Teammates in each email (live presence) */
+.cc-row-title .eds-presence-stack { align-self: center; pointer-events: auto; }
+.cc-row-title .eds-presence-stack .eds-presence-avatar { width: 22px; height: 22px; font-size: 10px; }
+.cc-tree-email .eds-presence-stack { padding: 0 4px 0 0; }
+.cc-tree-email .eds-presence-stack .eds-presence-avatar { width: 20px; height: 20px; font-size: 9px; border-width: 1.5px; margin-left: -5px; }
+.cc-tree-email .eds-presence-stack .eds-presence-avatar:first-child { margin-left: 0; }
+
+/* Phone-only changes: the Mobile frame is where they are made */
+.cc-frame-label b { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #F4F4F5; color: #52525B; font-size: 11px; font-weight: 600; }
+.cc-frame.is-active .cc-frame-label { color: #0F766E; font-weight: 600; }
+.cc-frame.is-active .cc-frame-label span { color: #14A394; }
+.cc-frame.is-active .cc-frame-label b { background: #0F766E; color: #FFFFFF; }
+.cc-frame.is-active .cc-frame-paper { box-shadow: 0 0 0 calc(2px * var(--inv)) #14A394, 0 calc(4px * var(--inv)) calc(14px * var(--inv)) rgba(24, 24, 27, 0.07); }
+.cc-row.is-focused .cc-frame.is-mobile .cc-frame-hit { cursor: pointer; }
+.cc-frame-outline { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; border: calc(2px * var(--inv)) solid #0F766E; background: rgba(20, 163, 148, 0.08); }
+/* Component Studio's phone preview is selected and hovered as the desktop canvas is: in blue, with the same bar under the selection. */
+.cc-frame-outline.is-canvas { border-color: #18A0FB; background: transparent; }
+.cc-frame-hover { position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box; box-shadow: inset 0 0 0 calc(1px * var(--inv)) #93C5FD; }
+.cc-frame-hover.is-row { box-shadow: inset 0 0 0 calc(2px * var(--inv)) #18A0FB; background: rgba(24, 160, 251, 0.05); }
+.cc-frame.is-canvas-look .cc-frame-label b { background: #E9F5FF; color: #0A79CC; }
+.cc-frame-tools { position: absolute; z-index: 3; display: flex; transform-origin: 100% 0; transform: scale(var(--inv)); }
+.cc-phone-bar { display: flex; height: 31px; border-radius: 0 0 4px 6px; background: #18A0FB; color: #FFFFFF; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.07); overflow: hidden; white-space: nowrap; font: 600 12px/1 Inter, system-ui, sans-serif; }
+.cc-phone-bar-label { display: flex; align-items: center; gap: 6px; max-width: 260px; padding: 0 10px; }
+.cc-phone-bar-label span { overflow: hidden; text-overflow: ellipsis; }
+.cc-phone-bar-label button { padding: 3px 0; border: 0; background: transparent; color: inherit; font: inherit; opacity: 0.9; cursor: pointer; }
+.cc-phone-bar-label button:hover { text-decoration: underline; }
+.cc-phone-bar > button { display: flex; align-items: center; justify-content: center; width: 32px; height: 31px; padding: 0; border: 0; border-left: 1px solid rgba(255, 255, 255, 0.31); background: transparent; color: #FFFFFF; cursor: pointer; }
+.cc-phone-bar > button:hover:not(:disabled) { background: #0A79CC; }
+.cc-phone-bar > button:disabled { opacity: 0.35; cursor: default; }
+
+/* Lost on the canvas: a way back to the emails (Figma's "Back to content") */
+.cc-back-to-emails { position: absolute; left: 50%; bottom: 84px; z-index: 26; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 999px; background: #18181B; color: #FFFFFF; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 8px 20px rgba(24, 24, 27, 0.22); }
+.cc-back-to-emails:hover { background: #27272A; }
+
+/* The dark frame of the email being edited is a preview: nothing to click */
+.cc-row.is-focused .cc-frame.is-dark .cc-frame-hit { cursor: default; }
+
+/* Opening an email: the editor's shape, so switching emails never flashes a blank page */
+.cc-opening-top { height: 52px; flex-shrink: 0; border-bottom: 1px solid #ECECEE; background: #FFFFFF; }
+.cc-opening-body { flex: 1; display: flex; min-height: 0; }
+/* Opening an email: a thin bar slides across the middle of the canvas (Beefree-style), after a short pause. */
+.cc-opening-progress { position: absolute; left: 50%; top: 45%; width: min(280px, 60%); height: 4px; border-radius: 999px; background: #E1E1E6; overflow: hidden; transform: translate(-50%, -50%); opacity: 0; animation: cc-opening-in 0.2s ease 0.2s forwards; }
+.cc-opening-progress span { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: inherit; background: #18A0FB; animation: cc-opening-slide 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes cc-opening-in { to { opacity: 1; } }
+@keyframes cc-opening-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .cc-opening-progress span { animation: none; left: 30%; } }
+
+/* Board fidelity: the Emails tab (CampaignCanvas board) */
+.cc-left-search { display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 10px 10px; padding: 0 12px; border: 1px solid #E4E4E7; border-radius: 999px; background: #FFFFFF; color: #A1A1AA; }
+.cc-left-search:focus-within { border-color: #A1A1AA; }
+.cc-left-search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 12px; color: #18181B; outline: none; }
+.cc-left-search input::placeholder { color: #A1A1AA; }
+.cc-editor-left .cc-left-scroll { border-top: 1px solid #F4F4F5; padding-top: 0; }
+.cc-editor-left .cc-left-search { margin-top: 0; }
+.cc-section-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 4px 14px; font-size: 12px; font-weight: 600; color: #18181B; }
+.cc-section-head button { display: flex; padding: 5px; border: 0; border-radius: 6px; background: transparent; color: #52525B; }
+.cc-section-head button:hover { background: #F4F4F5; }
+.cc-section-head.is-divided { margin-top: 10px; padding: 12px 14px 6px; border-top: 1px solid #F4F4F5; }
+.cc-editor-left .cc-tree { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 8px; list-style: none; }
+.cc-editor-left .cc-tree-email { display: flex; align-items: center; gap: 4px; height: 38px; padding: 0 8px 0 0; border-radius: 8px; background: transparent; }
+.cc-editor-left .cc-tree-email:hover { background: #F7F7F8; }
+/* The page you are on, in either list (Framer's Pages): a grey band, like the overview's own entry. */
+.cc-editor-left .cc-tree-email.is-current { background: #F1F1F3; }
+.cc-editor-left .cc-tree-toggle { width: 18px; height: 38px; color: #A1A1AA; }
+.cc-editor-left .cc-tree-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0; border: 0; background: transparent; text-align: left; color: #18181B; font-size: 13px; }
+.cc-editor-left .cc-tree-email.is-current .cc-tree-name { font-weight: 600; }
+/* Keep the preview in the button's flex flow so long names cannot overlap it. */
+.cc-editor-left .cc-tree-email { position: relative; }
+.cc-editor-left .cc-tree-name:has(> .cc-tree-thumb) { padding-left: 8px; }
+.cc-tree-thumb { position: relative; flex: 0 0 24px; width: 24px; height: 30px; overflow: hidden; border-radius: 3px; background: #FFFFFF; pointer-events: none; }
+.cc-tree-thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(24, 24, 27, 0.12); }
+.cc-tree-thumb.is-empty { background: #F0F0F2; }
+.cc-tree-thumb iframe { display: block; width: 600px; height: 750px; border: 0; background: #FFFFFF; transform: scale(0.04); transform-origin: 0 0; pointer-events: none; }
+.cc-editor-left .cc-tree-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The edited email's blocks: the board's slim indented rows */
+.cc-editor-left .eds-outline.is-slim { padding: 0 0 4px 22px; }
+.eds-outline.is-slim ol { display: flex; flex-direction: column; gap: 1px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.eds-outline.is-slim li { border: 0 !important; border-radius: 7px; background: transparent; min-height: 0; }
+.eds-outline.is-slim li:hover { background: #F7F7F8; }
+.eds-outline.is-slim li.is-selected { background: #E9F5FF; }
+.eds-outline.is-slim .eds-outline-item { gap: 8px; height: 30px; padding: 0 8px; font-size: 12px; color: #3F3F46; }
+.eds-outline.is-slim li.is-selected .eds-outline-item { font-weight: 500; color: #18181B; }
+.eds-outline.is-slim .eds-outline-item svg { flex-shrink: 0; }
+.eds-outline-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eds-outline-phone { flex-shrink: 0; color: #14A394; }
+.eds-outline.is-slim .eds-outline-more { width: 24px; height: 24px; margin-right: 4px; }
+.eds-outline.is-slim li { cursor: grab; }
+.eds-outline.is-slim .eds-outline-drop { left: 4px; right: 4px; }
+
+/* The email panel: Style with nothing selected (CanvasDrop board) */
+/* The inspector body clips; each panel scrolls itself (More settings runs well past the fold). */
+.cc-email-panel { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.cc-panel-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid #F4F4F5; }
+.cc-panel-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; background: #F4F4F5; color: #52525B; display: flex; align-items: center; justify-content: center; }
+.cc-panel-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cc-panel-title input { width: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; font-size: 13px; font-weight: 600; color: #18181B; outline: none; }
+.cc-panel-title input:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-panel-title small { font-size: 11px; color: #71717A; }
+.cc-panel-section { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #F4F4F5; }
+.cc-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #52525B; }
+.cc-field input { height: 32px; box-sizing: border-box; border: 0; border-radius: 8px; background: #F4F4F5; padding: 0 10px; font-size: 12px; color: #18181B; outline: none; }
+.cc-field input:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-panel-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.cc-panel-row strong, .cc-panel-label { font-size: 12px; font-weight: 600; color: #18181B; }
+.cc-status-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: #F4F4F5; color: #3F3F46; font-size: 12px; font-weight: 500; }
+.cc-status-chip[data-status=in_review] { background: #FEF3C7; color: #92400E; }
+.cc-status-chip[data-status=approved] { background: #F0FDF4; color: #15803D; }
+.cc-status-chip[data-status=changes_requested] { background: #FEF2F2; color: #B91C1C; }
+.cc-email-panel .cc-panel-section .ui-button { width: 100%; justify-content: center; height: 32px; border: 1px solid #ECECEE; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 500; color: #18181B; box-shadow: none; }
+.cc-email-panel .cc-panel-section > .flex { width: 100%; }
+.cc-insights-link { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 500; color: #0A79CC; text-decoration: underline; text-align: left; }
+.cc-insights-link i { width: 7px; height: 7px; border-radius: 999px; background: #D97706; }
+.cc-person { display: flex; align-items: center; gap: 10px; }
+.cc-person-face { width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px; color: #FFFFFF; font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.cc-person-name { flex: 1; min-width: 0; font-size: 12px; color: #18181B; }
+.cc-person-name small { display: block; font-size: 11px; color: #71717A; }
+.cc-person button { height: 28px; padding: 0 10px; border: 1px solid #ECECEE; border-radius: 7px; background: #FFFFFF; font-size: 11px; font-weight: 500; color: #3F3F46; }
+.cc-panel-more > button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 12px 16px; border: 0; background: transparent; font-size: 12px; font-weight: 600; color: #52525B; }
+.cc-panel-more > button:hover { color: #18181B; }
+
+/* Top bar (CampaignCanvas board): the email name in the middle, people and actions on the right */
+.eds-prototype-toolbar .builder-toolbar.is-canvas .builder-save-status { height: 22px; padding: 0 8px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-leading > .builder-save-status { margin-left: 8px; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas .builder-save-status[data-state=saved] { background: #F0FDF4; color: #15803D; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas > .builder-toolbar-actions { gap: 8px; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas .eds-presence-avatar { width: 30px; height: 30px; margin-left: -8px; font-size: 11px; box-shadow: none; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas .eds-presence-avatar:first-child { margin-left: 0; }
+.cc-top-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid #ECECEE; border-radius: 9px; background: #FFFFFF; color: #3F3F46; }
+.cc-top-icon:hover { background: #F7F7F8; }
+/* Icon and label on one line (Preview as and Send test have icons; without this the icon sat above the label) */
+.cc-top-button { display: inline-flex; align-items: center; gap: 6px; height: 36px; flex-shrink: 0; padding: 0 14px; border: 1px solid #ECECEE; border-radius: 9px; background: #F7F7F8; color: #18181B; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.cc-top-button:hover { background: #F1F1F3; }
+.eds-prototype-toolbar .builder-toolbar.is-canvas .eds-share-button { height: 36px; padding: 0 15px; gap: 7px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #33ADFF 0%, #18A0FB 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(24, 160, 251, 0.35); font-size: 13px; font-weight: 600; }
+.cc-invite { display: flex; flex-direction: column; gap: 14px; }
+.cc-invite .cc-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #3F3F46; }
+.cc-invite-error { margin: 0; font-size: 12px; color: #B91C1C; }
+.cc-invite-sent { margin: 0; font-size: 12px; color: #15803D; }
+.cc-invite-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* Blocks and Components tabs (CanvasBlocks / CanvasComponents boards) */
+.cc-editor-left .eds-component-library { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.cc-editor-left .eds-component-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 10px 10px; padding: 0 10px; border: 0; border-radius: 8px; background: #F4F4F5; color: #A1A1AA; box-shadow: none; }
+.cc-editor-left .eds-component-search input { flex: 1; min-width: 0; height: 30px; border: 0; background: transparent; font-size: 12px; color: #18181B; outline: none; box-shadow: none; padding: 0; }
+.cc-editor-left .eds-component-search:focus-within { box-shadow: none; background: #EFEFF1; }
+.cc-editor-left .eds-component-list { padding: 0 12px 16px; border-top: 1px solid #F4F4F5; overflow-y: auto; flex: 1; min-height: 0; }
+.cc-editor-left .eds-palette-section { padding: 0; }
+.cc-editor-left .eds-palette-section + .eds-palette-section { border-top: 0; margin-top: 4px; }
+.cc-editor-left .eds-palette-section-title { padding: 14px 2px 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #71717A; cursor: default; }
+.cc-editor-left .eds-palette-section-title svg { display: none; }
+.cc-editor-left.eds-prototype-library .eds-content-blocks button, .cc-editor-left.eds-prototype-library .eds-structure-tile { height: 68px; gap: 6px; justify-content: center; padding: 0 4px; border: 1px solid #ECECEE; border-radius: 10px; color: #18181B; }
+.cc-editor-left .eds-content-blocks button svg { width: 16px; height: 16px; stroke-width: 1.75; }
+.cc-editor-left .eds-content-blocks button span, .cc-editor-left .eds-structure-tile > span:last-child { font-size: 11px; font-weight: 500; color: #18181B; }
+.cc-editor-left .eds-structure-tile .eds-structure-icon { width: 34px; height: 18px; }
+.cc-editor-left .eds-content-blocks button.is-soon, .cc-editor-left .eds-content-blocks button:disabled { border-style: dashed; border-color: #E4E4E7; background: #FAFAFA; color: #71717A; }
+.eds-component-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 12px; }
+.eds-component-chips button { height: 26px; padding: 0 10px; border: 1px solid #ECECEE; border-radius: 999px; background: #FFFFFF; font-size: 11px; font-weight: 500; color: #3F3F46; }
+.eds-component-chips button[aria-pressed=true] { border-color: #18181B; background: #18181B; color: #FFFFFF; }
+.eds-component-cards { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+.eds-component-group + .eds-component-group { margin-top: 10px; }
+.eds-component-group-head { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 0 0; font-size: 12px; font-weight: 600; color: #3F3F46; }
+.eds-component-group-head span { font-size: 11px; font-weight: 500; color: #A1A1AA; }
+.eds-component-group-head + .eds-component-cards { padding-top: 8px; }
+.eds-component-card { display: flex; flex-direction: column; gap: 6px; cursor: grab; user-select: none; touch-action: none; outline: none; }
+.eds-component-card-thumb { display: block; padding: 8px; border: 1px solid #ECECEE; border-radius: 10px; background: #FFFFFF; }
+.eds-component-card:hover .eds-component-card-thumb, .eds-component-card:focus-visible .eds-component-card-thumb { border-color: #C4B5FD; }
+.eds-component-card.is-selected .eds-component-card-thumb { border: 2px solid #9747FF; padding: 7px; }
+.eds-component-card-thumb .eds-component-thumbnail { position: relative; overflow: hidden; border: 0; border-radius: 4px; background: #F7F7F8; }
+.eds-component-card-name { display: flex; align-items: center; gap: 6px; padding: 0 2px; min-width: 0; }
+.eds-component-card-name svg { flex-shrink: 0; color: #9747FF; }
+.eds-component-card-name strong { flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: #18181B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eds-component-card-name small { flex-shrink: 0; font-size: 11px; color: #A1A1AA; }
+.eds-component-card.is-selected .eds-component-card-name small { color: #9747FF; font-weight: 500; }
+.eds-component-card.is-fixed { cursor: default; }
+
+/* Board fidelity: sizes and quiet frames */
+.cc-editor-left.eds-prototype-library { width: 248px; flex: 0 0 248px; }
+/* With the icon rail the open section keeps its 248px: at 204px Blocks' tiles overflowed and component names cut short. */
+.cc-editor-left.eds-prototype-library.has-rail { width: 292px; flex: 0 0 292px; }
+/* On a phone the editor stacks its panels (prototype-editor.css, 760px): the rail's panel spans the width. */
+@media (max-width: 760px) { .cc-editor-left.eds-prototype-library.has-rail { width: 100%; flex: none; } }
+.eds-prototype-inspector .cc-field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { height: 32px; border: 0; border-radius: 8px; background: #F4F4F5; padding: 0 10px; font-size: 12px; color: #18181B; box-shadow: none; }
+.eds-prototype-inspector .cc-field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.eds-prototype-inspector .cc-panel-title input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { height: 20px; padding: 0 2px; margin-left: -2px; border: 0; border-radius: 4px; background: transparent; font-size: 13px; font-weight: 600; color: #18181B; box-shadow: none; }
+.eds-prototype-inspector .cc-panel-title input:hover { background: #F7F7F8; }
+.eds-prototype-inspector .cc-panel-title input:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-live-frame { box-shadow: 0 0 0 calc(1px * var(--inv)) rgba(24, 24, 27, 0.08), 0 calc(4px * var(--inv)) calc(14px * var(--inv)) rgba(24, 24, 27, 0.07); }
+/* The whole email selected from its Desktop label, as a selected frame in Figma: a blue border all the way round. */
+.cc-frame.is-frame-selected .cc-live-frame { box-shadow: 0 0 0 calc(2px * var(--inv)) #18A0FB, 0 calc(6px * var(--inv)) calc(18px * var(--inv)) rgba(24, 160, 251, 0.16); }
+.cc-frame-label.is-button { margin: 0; padding: 0; border: 0; background: transparent; font-family: inherit; line-height: inherit; cursor: pointer; pointer-events: auto; }
+.cc-frame-label.is-button:hover { color: #0A79CC; }
+.cc-frame-label.is-button:focus-visible { outline: 2px solid #18A0FB; outline-offset: 2px; border-radius: 4px; }
+.cc-row.is-focused .cc-row-title strong { color: #18181B; }
+/* The email's page color behind the board, as an inbox shows it (canvasSurround.js; the editor passes it, null keeps the
+   gray). Words on it take the inks picked for it, at least 4.5:1. The blue rings that sit on it get a white edge, so they
+   still show on a blue or bright page. */
+.cc-canvas.has-surround { background: var(--cc-surround); }
+.cc-canvas.has-surround .cc-row-title strong,
+.cc-canvas.has-surround .cc-row.is-focused .cc-row-title strong { color: var(--cc-ink); }
+.cc-canvas.has-surround .cc-row-title > span:not(.eds-presence-stack),
+.cc-canvas.has-surround .cc-row-title .cc-row-variant { color: var(--cc-ink-soft); }
+.cc-canvas.has-surround .cc-frame-label,
+.cc-canvas.has-surround .cc-frame .cc-frame-label span { color: var(--cc-ink-soft); }
+.cc-canvas.has-surround .cc-frame:is(.is-live, .is-selected, .is-active) .cc-frame-label,
+.cc-canvas.has-surround .cc-frame-label.is-button:hover { color: var(--cc-ink); }
+.cc-canvas.has-surround .cc-frame-label.is-button:focus-visible,
+.cc-canvas.has-surround .cc-frame-hit:focus-visible { outline-color: var(--cc-ink); }
+.cc-canvas.has-surround .cc-frame.is-frame-selected .cc-live-frame { box-shadow: 0 0 0 calc(2px * var(--inv)) #18A0FB, 0 0 0 calc(3.5px * var(--inv)) rgba(255, 255, 255, 0.92), 0 calc(6px * var(--inv)) calc(18px * var(--inv)) rgba(24, 160, 251, 0.16); }
+.cc-canvas.has-surround .cc-overlay-root .eds-selection-box { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.92); }
+/* The Dark mode preview on the page dark mode gives the email, when that differs from its light page: a plate behind the
+   column, its label included. Its sides stay inside the gap to the Mobile frame at every zoom. */
+.cc-canvas.has-dark-surround .cc-row.is-focused .cc-frame.is-dark::before { content: ''; position: absolute; z-index: -1; top: calc(-44px * var(--inv)); right: calc(-1 * min(28px * var(--inv), 32px)); bottom: calc(-1 * min(28px * var(--inv), 32px)); left: calc(-1 * min(28px * var(--inv), 32px)); border-radius: min(12px * var(--inv), 16px); background: var(--cc-dark-surround); pointer-events: none; }
+.cc-canvas.has-dark-surround .cc-row.is-focused .cc-frame.is-dark .cc-frame-label { color: var(--cc-dark-ink); }
+.cc-canvas.has-dark-surround .cc-row.is-focused .cc-frame.is-dark .cc-frame-label span { color: var(--cc-dark-ink-soft); }
+.cc-canvas.has-dark-surround .cc-row.is-focused .cc-frame.is-dark .cc-frame-hit:focus-visible { outline-color: var(--cc-dark-ink); }
+/* Zoomed far out a label is wider than its frame; beside the plate, the Mobile and Dark labels stop at their frame's edge. */
+.cc-canvas.has-dark-surround .cc-row.is-focused .cc-frame:is(.is-mobile, .is-dark) .cc-frame-label { max-width: calc(100% / var(--inv)); overflow: hidden; }
+.cc-canvas.has-dark-surround .cc-row.is-focused .cc-frame:is(.is-mobile, .is-dark) .cc-frame-label span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Style panel (CampaignCanvas / CanvasBlocks / CanvasMobile boards): full-width sections with
+   a label on the left and the control on the right; segmented controls on a grey track. */
+.cc-right .eds-fields-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; border-bottom: 1px solid #F4F4F5; }
+.cc-right .eds-fields-header h2 { font-size: 13px; font-weight: 600; line-height: 18px; }
+.cc-right .eds-fields-header .eds-fields-meta { margin: 0; font-size: 11px; color: #71717A; }
+.cc-head-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; background: #E9F5FF; color: #18A0FB; display: flex; align-items: center; justify-content: center; }
+.cc-head-icon.is-item { background: #F4F4F5; color: #3F3F46; }
+.cc-head-icon.is-component { background: #F3EBFF; color: #9747FF; }
+.cc-right .eds-fields-scroll { padding: 0 16px 18px; }
+.cc-right .eds-fields-scroll > * + * { margin-top: 0; }
+.cc-board-panel { display: flex; flex-direction: column; gap: 0; margin: 0; }
+.cc-board-panel fieldset { display: flex; flex-direction: column; gap: 0; min-width: 0; border: 0; padding: 0; margin: 0; }
+.cc-sec { display: flex; flex-direction: column; gap: 10px; margin: 0 -16px; padding: 14px 16px; border-bottom: 1px solid #F4F4F5; }
+.cc-sec:last-child { border-bottom: 0; }
+.cc-sec > h3 { margin: 0; font-size: 12px; font-weight: 600; color: #18181B; }
+.cc-sec-head { display: flex; align-items: center; gap: 0; }
+.cc-sec-reset { margin-left: auto; padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 500; color: #0F766E; }
+.cc-prop { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.cc-prop-label { flex-shrink: 0; font-size: 12px; font-weight: 400; color: #52525B; }
+.cc-prop-control { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cc-seg { display: inline-flex; padding: 2px; border-radius: 8px; background: #F4F4F5; }
+.cc-seg button { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-size: 12px; color: #52525B; }
+.cc-seg button[aria-pressed=true] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); font-weight: 600; color: #0A79CC; }
+.cc-seg button:disabled { color: #C4C4CA; }
+.cc-seg button[aria-pressed=true]:disabled { color: #8AB8DC; }
+.cc-board-panel .eds-segmented { height: 30px; padding: 2px; border: 0; border-radius: 8px; background: #F4F4F5; }
+.cc-board-panel .eds-segmented button { min-width: 34px; height: 26px; border-radius: 6px; color: #52525B; }
+.cc-board-panel .eds-segmented button + button { border-left: 0; }
+.cc-board-panel .eds-segmented button[aria-pressed=true] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); color: #0A79CC; }
+.eds-prototype-inspector .cc-board-panel select { width: 160px; height: 30px; border: 0; border-radius: 8px; background-color: #F4F4F5; font-size: 12px; }
+.cc-board-panel .eds-color-field { width: 160px; }
+.cc-number { display: inline-flex; align-items: center; gap: 4px; height: 30px; width: 70px; padding: 0 8px; border-radius: 8px; background: #F4F4F5; box-sizing: border-box; }
+.eds-prototype-inspector .cc-number input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { flex: 1; min-width: 0; width: 100%; height: 28px; padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 12px; color: #18181B; font-variant-numeric: tabular-nums; }
+.cc-number span { font-size: 11px; color: #A1A1AA; }
+.cc-pad-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cc-pad-grid > label, .cc-pad-grid > .eds-phone-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cc-pad-grid > label > span:first-child, .cc-pad-grid .eds-layout-setting > span:first-child { font-size: 10px; font-weight: 400; color: #A1A1AA; }
+.cc-pad-grid .cc-number { width: 100%; }
+.cc-pad-grid .eds-layout-setting { display: flex; flex-direction: column; gap: 3px; }
+.cc-pad-grid .eds-layout-setting-input { width: 100%; }
+.eds-prototype-inspector .cc-pad-grid .eds-layout-setting input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: #F4F4F5; font-size: 12px; box-shadow: none; }
+.cc-prop .eds-layout-setting { display: flex; align-items: center; }
+.cc-prop .eds-layout-setting > span:first-child { display: none; }
+.eds-prototype-inspector .cc-prop .eds-layout-setting input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { width: 96px; height: 30px; border: 0; border-radius: 8px; background: #F4F4F5; box-shadow: none; font-size: 12px; }
+.cc-note { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11px; line-height: 16px; color: #71717A; }
+.cc-phone-chip { display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 2px 0 8px; border-radius: 8px; background: #E6F6F4; color: #0F766E; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-phone-chip button, .cc-phone-note button { display: flex; padding: 4px; border: 0; border-radius: 5px; background: transparent; color: #0F766E; }
+.cc-phone-chip button:hover, .cc-phone-note button:hover { background: rgba(15, 118, 110, 0.1); }
+.cc-phone-note { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 8px; border-radius: 8px; background: #E6F6F4; color: #0F766E; font-size: 11px; font-weight: 500; }
+.cc-phone-note button { margin-left: auto; }
+.cc-link { padding: 0; border: 0; background: transparent; font-size: 11px; font-weight: 500; color: #0A79CC; }
+.cc-board-panel .eds-layout-width-presets { display: inline-flex; gap: 4px; padding: 2px; border-radius: 8px; background: #F4F4F5; }
+.cc-board-panel .eds-layout-width-presets button { width: 30px; height: 26px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; }
+.cc-board-panel .eds-layout-width-presets button[aria-pressed=true] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); }
+.cc-board-panel .eds-layout-column-links { margin-top: 2px; }
+.cc-board-panel .eds-show-on { border-radius: 9px; }
+.cc-board-panel .eds-show-on button { height: 30px; border-radius: 7px; }
+.cc-board-panel .eds-setting-lead, .cc-board-panel .eds-write-ai { margin-top: 14px; }
+.cc-right .eds-fields-header .eds-fields-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-right .eds-fields-header .eds-inspector-actions { gap: 0; }
+.cc-right .eds-fields-header .eds-tool-icon { width: 28px; height: 28px; }
+.cc-prop .eds-layout-setting-input { display: inline-flex; align-items: center; gap: 6px; width: 124px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: #F4F4F5; box-sizing: border-box; }
+/* A colour's chip already has room around its swatch; the box beside it keeps enough for "Transparent". */
+.cc-prop .eds-layout-setting-input:has(> .color-swatch-button) { gap: 2px; padding-right: 6px; }
+.eds-prototype-inspector .cc-prop .eds-layout-setting-input input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { width: 100%; height: 28px; padding: 0; background: transparent; }
+.cc-prop .eds-layout-setting-input input[type=color] { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: inset 0 0 0 1px rgba(24, 24, 27, 0.12); }
+.cc-board-panel .eds-layout-width-presets button { width: 24px; }
+.cc-board-panel .eds-color-field { height: 30px; border: 0; border-radius: 8px; background: #F4F4F5; }
+.cc-board-panel .eds-color-chip { width: 30px; height: 30px; }
+.cc-board-panel .eds-color-chip span { width: 16px; height: 16px; border-radius: 4px; }
+.eds-prototype-inspector .cc-board-panel .eds-color-field input:not([type=color]) { width: 112px; height: 30px; background: transparent; font-family: inherit; text-transform: none; color: #18181B; }
+.cc-pad-grid > label.is-set .cc-number { background: #E6F6F4; }
+.cc-pad-grid > label.is-set input { color: #0F766E !important; font-weight: 600; }
+.cc-board-panel .cc-prop .eds-phone-dot { margin: 0 6px 0 0; }
+.eds-prototype-inspector .cc-board-panel .eds-color-field { height: 30px; border: 0; border-radius: 8px; background: #F4F4F5; }
+.eds-prototype-inspector .cc-board-panel .eds-color-field:focus-within { box-shadow: 0 0 0 1px #D4D4D8; }
+.cc-pad-grid .eds-layout-setting-input { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.cc-pad-grid .eds-phone-cell.is-set .eds-layout-setting input { background: #E6F6F4 !important; color: #0F766E !important; font-weight: 600; }
+.cc-prop input[role=switch] { appearance: none; position: relative; width: 32px; height: 18px; margin: 0; border-radius: 999px; background: #D4D4D8; cursor: pointer; transition: background 0.15s; }
+.cc-prop input[role=switch]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s; }
+.cc-prop input[role=switch]:checked { background: #18A0FB; }
+.cc-prop input[role=switch]:checked::after { transform: translateX(14px); }
+.cc-prop input[role=switch]:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* A campaign with no emails yet (CanvasEmpty board) */
+.cc-empty-canvas { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 150px; }
+.cc-empty-ghosts { position: relative; width: 616px; height: 384px; }
+.cc-empty-ghost { position: absolute; top: 0; display: flex; flex-direction: column; gap: 8px; }
+.cc-empty-ghost.is-desktop { left: 0; width: 330px; }
+.cc-empty-ghost.is-mobile { left: 410px; width: 206px; }
+.cc-empty-ghost > span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #A1A1AA; }
+.cc-empty-ghost > span i { font-style: normal; font-weight: 400; color: #C4C4CA; }
+.cc-empty-ghost > div { height: 360px; border: 1.5px dashed #D4D4D8; border-radius: 4px; background: rgba(255, 255, 255, 0.45); }
+.cc-empty-card { position: absolute; left: 50%; top: calc(150px + 200px); transform: translate(-50%, -50%); width: 380px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 28px 24px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.06), 0 16px 40px rgba(24, 24, 27, 0.12); text-align: center; }
+.cc-empty-icon { width: 48px; height: 48px; border-radius: 999px; background: #E9F5FF; color: #0A79CC; display: flex; align-items: center; justify-content: center; }
+.cc-empty-card h2 { margin: 4px 0 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: #18181B; }
+.cc-empty-card > p { margin: 0; font-size: 13px; line-height: 19px; color: #52525B; }
+.cc-empty-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 6px; }
+.cc-empty-primary { display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #33ADFF 0%, #18A0FB 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(24, 160, 251, 0.35); color: #FFFFFF; font-size: 13px; font-weight: 600; }
+.cc-empty-secondary { height: 38px; border: 1px solid #ECECEE; border-radius: 9px; background: #FFFFFF; color: #18181B; font-size: 13px; font-weight: 500; }
+.cc-empty-secondary:hover { background: #F7F7F8; }
+.cc-empty-note { margin: 0; font-size: 12px; color: #71717A; }
+.cc-empty-list { display: flex; flex-direction: column; gap: 10px; margin: 4px 14px 0; padding: 14px; border: 1px dashed #E4E4E7; border-radius: 10px; font-size: 12px; line-height: 17px; color: #52525B; }
+.cc-empty-list button { height: 32px; border: 1px solid #ECECEE; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 500; color: #18181B; }
+.cc-empty-remove { padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 500; color: #B91C1C; text-align: left; }
+.cc-empty-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #3F3F46; }
+.cc-empty-delete span { flex-basis: 100%; }
+.cc-empty-delete button { height: 30px; padding: 0 12px; border: 1px solid #ECECEE; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 500; color: #18181B; }
+.cc-empty-delete button.is-danger { border-color: #FECACA; background: #FEF2F2; color: #B91C1C; }
+
+/* A selected component (CanvasComponents board): purple update note, Properties with grey filled fields */
+.cc-update-note { display: flex; align-items: center; gap: 10px; margin: 12px 16px 0; padding: 10px 12px; border-radius: 10px; background: #F7F3FF; font-size: 12px; line-height: 16px; color: #3F3F46; }
+.cc-update-note i { width: 7px; height: 7px; flex-shrink: 0; border-radius: 999px; background: #9747FF; }
+.cc-update-note span { flex: 1; }
+.cc-update-note button { height: 28px; padding: 0 10px; border: 1px solid #DCCBFF; border-radius: 7px; background: #FFFFFF; font-size: 12px; font-weight: 500; color: #6D28D9; white-space: nowrap; }
+.cc-right .cc-props-head { border-bottom: 0; padding-bottom: 0; }
+.cc-right .eds-fields-scroll > div:not(.cc-sec):not(.eds-canvas-fields) { margin-top: 12px; }
+.cc-right .eds-fields-scroll label.text-small { font-size: 12px; font-weight: 400; color: #52525B; }
+.eds-prototype-inspector.cc-right .eds-fields-scroll input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([role=switch]),
+.eds-prototype-inspector.cc-right .eds-fields-scroll textarea { border: 0; border-radius: 8px; background: #F4F4F5; box-shadow: none; }
+.eds-prototype-inspector.cc-right .eds-fields-scroll input:focus:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),
+.eds-prototype-inspector.cc-right .eds-fields-scroll textarea:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-right .eds-canvas-fields.cc-sec { gap: 8px; }
+.cc-right .eds-canvas-fields h4 { margin: 0; font-size: 12px; font-weight: 600; color: #18181B; }
+.cc-right .eds-fields-scroll .ui-button { height: 26px; padding: 0 9px; border: 1px solid #ECECEE; border-radius: 7px; background: #FFFFFF; font-size: 11px; font-weight: 400; color: #3F3F46; box-shadow: none; gap: 5px; }
+.cc-right .eds-fields-scroll .ui-button svg { width: 13px; height: 13px; }
+.cc-comment-hint { position: absolute; left: 50%; top: 14px; z-index: 25; transform: translateX(-50%); display: flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: #1F1F23; color: #F4F4F5; font-size: 12px; white-space: nowrap; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); pointer-events: none; }
+
+/* Timing (CampaignCanvas and CanvasDrop boards): when each email sends in its campaign. */
+.cc-wait { position: absolute; left: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; transform-origin: 0 0; transform: scale(var(--inv)) translateY(-50%); pointer-events: none; }
+.cc-wait span { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: #FFFFFF; border: 1px solid #E4E4E7; font-size: 11px; font-weight: 500; color: #3F3F46; white-space: nowrap; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06); }
+.cc-wait span svg { color: #71717A; }
+.cc-wait-arrow { color: #C9C9CF; }
+.cc-world.is-far .cc-wait { display: none; }
+.cc-tree-day { flex-shrink: 0; font-size: 11px; color: #71717A; font-variant-numeric: tabular-nums; }
+.cc-tree-day.is-current { color: #0A79CC; font-weight: 500; }
+.cc-timing { display: flex; flex-direction: column; gap: 8px; }
+.cc-timing .cc-panel-row strong { flex-shrink: 0; font-size: 12px; font-weight: 600; }
+.cc-timing .cc-panel-row span { min-width: 0; margin-left: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: #18181B; }
+.cc-timing-fields { display: flex; gap: 6px; }
+.cc-timing-day { display: flex; align-items: center; gap: 4px; flex-shrink: 0; height: 32px; padding: 0 2px 0 10px; border-radius: 8px; background: #F4F4F5; font-size: 12px; color: #71717A; }
+.cc-timing-day:focus-within { box-shadow: 0 0 0 1px #D4D4D8; }
+.eds-prototype-inspector .cc-timing-day input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { width: 44px; height: 28px; padding: 0 4px; border: 0; background: transparent; box-shadow: none; font-size: 12px; color: #18181B; font-variant-numeric: tabular-nums; outline: none; }
+.eds-prototype-inspector .cc-timing input.cc-timing-note:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; border: 0; border-radius: 8px; background: #F4F4F5; padding: 0 10px; font-size: 12px; color: #18181B; box-shadow: none; outline: none; }
+.eds-prototype-inspector .cc-timing input.cc-timing-note:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-timing-help { margin: 0; font-size: 11px; line-height: 16px; color: #71717A; }
+.cc-fields dd small { display: block; margin-top: 2px; color: #71717A; }
+
+/* Reordering emails in the Emails lists: a blue line where it lands, dashed grey across days. */
+.cc-tree > li { position: relative; }
+.cc-tree.is-reordering, .cc-tree.is-reordering * { cursor: grabbing; }
+.cc-tree > li.is-dragging > .cc-tree-email { opacity: 0.45; }
+.cc-tree-drop { position: absolute; left: 6px; right: 6px; top: -1px; z-index: 1; height: 2px; border-radius: 2px; background: #18A0FB; pointer-events: none; }
+.cc-tree-drop.is-after { top: auto; bottom: -1px; }
+.cc-tree-drop.is-blocked { background: repeating-linear-gradient(90deg, #A1A1AA 0 6px, transparent 6px 10px); }
+
+/* One email per page (like Framer's pages): the campaign overview sits above the emails. */
+.cc-tree-overview { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); height: 34px; margin: 0 10px 6px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #18181B; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
+.cc-tree-overview svg { color: #71717A; }
+.cc-tree-overview:hover { background: #F7F7F8; }
+.cc-copy-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 320px; overflow: auto; }
+.cc-copy-list button { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #18181B; font-size: 13px; text-align: left; cursor: pointer; }
+.cc-copy-list button:hover, .cc-copy-list button:focus-visible { background: #F4F4F5; }
+
+/* Email settings in the email panel: the board's sections, not tabs. */
+.cc-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cc-field-head label { font-size: 12px; color: #52525B; }
+.eds-prototype-inspector .cc-field textarea { min-height: 52px; box-sizing: border-box; border: 0; border-radius: 8px; background: #F4F4F5; padding: 8px 10px; font: inherit; font-size: 12px; line-height: 18px; color: #18181B; resize: vertical; box-shadow: none; outline: none; }
+.eds-prototype-inspector .cc-field textarea:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.eds-prototype-inspector .cc-field select { height: 32px; box-sizing: border-box; border: 0; border-radius: 8px; background-color: #F4F4F5; padding: 0 30px 0 10px; font-size: 12px; color: #18181B; box-shadow: none; outline: none; }
+.eds-prototype-inspector .cc-field select:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-field-hint { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; line-height: 16px; color: #71717A; }
+.cc-field-hint.is-warning { color: #B45309; }
+.cc-settings-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.cc-settings-pair > .cc-field { min-width: 0; }
+.cc-settings-pair :is(input, select) { width: 100%; min-width: 0; }
+.cc-utm span { font-size: 12px; color: #52525B; }
+.eds-prototype-inspector .cc-utm input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { width: 168px; height: 30px; box-sizing: border-box; border: 0; border-radius: 8px; background: #F4F4F5; padding: 0 10px; font-size: 12px; color: #18181B; box-shadow: none; outline: none; }
+.eds-prototype-inspector .cc-utm input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-settings-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cc-settings-head > span { max-width: 100%; font-size: 11px; color: #71717A; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cc-brand-list { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.cc-brand-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-size: 12px; }
+.cc-brand-list dt { color: #52525B; }
+.cc-brand-list dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: #18181B; font-variant-numeric: tabular-nums; }
+.cc-content-background { display: inline-flex; align-items: center; }
+.cc-content-background .color-input { width: 112px; }
+.cc-brand-list dt { flex: none; }
+.cc-brand-swatch { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(24, 24, 27, 0.14); }
+.cc-settings-brand { align-self: flex-start; }
+.cc-settings-modules { display: flex; flex-direction: column; gap: 4px; max-height: 192px; overflow: auto; padding: 6px 8px; border-radius: 8px; background: #F7F7F8; }
+.cc-settings-modules label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #3F3F46; }
+.cc-settings-readonly { padding: 10px 16px 0; }
+.cc-settings.is-embedded .cc-panel-section:last-child { border-bottom: 0; }
+
+/* Component properties: images and on/off properties in the board's language. */
+.eds-image-field { display: flex; flex-direction: column; gap: 8px; }
+.eds-image-field-label { font-size: 12px; font-weight: 500; color: #3F3F46; }
+.eds-image-field-preview { display: flex; align-items: center; justify-content: center; height: 96px; border-radius: 8px; overflow: hidden; background: repeating-conic-gradient(#ECECEE 0 25%, #FFFFFF 0 50%) 0 0 / 12px 12px; box-shadow: inset 0 0 0 1px #ECECEE; }
+.eds-image-field-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.eds-image-field-preview span { padding: 0 12px; font-size: 12px; color: #71717A; text-align: center; background: rgba(255, 255, 255, 0.85); border-radius: 6px; }
+.eds-image-field-actions { display: flex; gap: 6px; }
+.eds-image-field-actions > button, .eds-image-field-actions > label { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 8px; border: 1px solid #E4E4E7; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 500; color: #3F3F46; cursor: pointer; white-space: nowrap; }
+.eds-image-field-actions > button:hover, .eds-image-field-actions > label:hover { background: #F7F7F8; }
+.eds-image-field-sub { margin-top: 2px; font-size: 12px; color: #52525B; }
+.eds-image-field-switch span, .eds-field-switch span { font-size: 12px; color: #3F3F46; }
+
+/* Text styles from the design system; fonts locked unless you manage the design system. */
+.cc-prop-locked { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; background: #F7F7F8; font-size: 12px; color: #52525B; }
+.cc-prop-locked svg { color: #A1A1AA; }
+.cc-sec-link { align-self: flex-start; padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 500; color: #0A79CC; cursor: pointer; }
+.cc-sec-link:hover { text-decoration: underline; }
+
+/* Teammates' live pointers: canvas units for position, one size on screen. */
+.cc-cursor { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; transition: transform 90ms linear; will-change: transform; }
+.cc-cursor-mark { display: flex; align-items: flex-start; transform-origin: 0 0; transform: scale(var(--inv)); filter: drop-shadow(0 1px 2px rgba(24, 24, 27, 0.25)); }
+.cc-cursor-mark span { margin: 15px 0 0 -3px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 16px; color: #FFFFFF; white-space: nowrap; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9); }
+/* Over your open text toolbar (inside the email's frame, under this layer): the toolbar reads as on top. */
+.cc-cursor.is-under-toolbar { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .cc-cursor { transition: none; } }
+
+/* The overview, as the current page. */
+.cc-tree-overview.is-current { background: #F1F1F3; font-weight: 600; cursor: default; }
+.cc-tree-overview.is-current svg { color: #18181B; }
+.cc-left .cc-tree-overview { margin-top: 2px; }
+.cc-topbar-title .cc-topbar-page { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: #F1F1F3; font-size: 12px; font-weight: 600; color: #3F3F46; }
+/* Show when, in the block's settings. */
+.eds-show-when { display: flex; flex-direction: column; gap: 10px; }
+.eds-show-when .cc-seg { align-self: flex-start; }
+.eds-prototype-inspector .eds-show-when .cc-field textarea, .eds-prototype-inspector .eds-show-when .cc-field input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.eds-prototype-inspector .eds-show-when .cc-field textarea { width: 100%; min-height: 52px; padding: 8px 10px; border: 0; border-radius: 8px; background: #F4F4F5; resize: vertical; }
+.eds-prototype-inspector .eds-show-when .cc-field textarea:focus { outline: none; box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.eds-show-when-error { margin: 0; font-size: 12px; color: #B45309; }
+.eds-show-when-manage { align-self: flex-start; font-size: 12px; color: #0A79CC; text-decoration: none; }
+.eds-show-when-manage:hover { text-decoration: underline; }
+/* Upgrade offer at the end of the canvas toolbar (Framer-style). */
+.cc-toolbar > button.cc-upgrade { display: flex; align-items: center; height: 33px; padding: 0 14px; border: 0; border-radius: 9px; background: #E9F5FF; color: #0A79CC; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.cc-toolbar > button.cc-upgrade:hover { background: #D6EDFF; }
+/* Comments on the board (Figma-style pins). The pin's corner sits on the spot; one size on screen. */
+.cc-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 6; }
+.cc-pin > span { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; transform: scale(var(--inv)); display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 30px; height: 30px; padding: 0 6px; box-sizing: border-box; border: 2px solid #FFFFFF; border-radius: 15px 15px 15px 3px; color: #FFFFFF; font: 600 11px/1 Inter, system-ui, sans-serif; box-shadow: 0 2px 8px rgba(24, 24, 27, 0.28); transition: box-shadow .12s; }
+.cc-pin > span b { font-weight: 700; opacity: .85; }
+.cc-pin:hover > span, .cc-pin.is-open > span { box-shadow: 0 0 0 2px #18A0FB, 0 4px 12px rgba(24, 24, 27, 0.3); }
+.cc-pin.is-draft { pointer-events: none; }
+.cc-comment-pop { position: absolute; z-index: 30; width: 300px; max-height: min(460px, calc(100% - 96px)); display: flex; flex-direction: column; border: 1px solid #ECECEE; border-radius: 12px; background: #FFFFFF; box-shadow: 0 16px 40px rgba(24, 24, 27, 0.18); overflow: hidden; }
+.cc-thread { display: flex; flex-direction: column; min-height: 0; }
+.cc-thread-head { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 14px; border-bottom: 1px solid #F4F4F5; }
+.cc-thread-head strong { flex: 1; font-size: 13px; font-weight: 600; color: #18181B; }
+.cc-thread-head button { display: flex; padding: 6px; border: 0; border-radius: 7px; background: transparent; color: #52525B; cursor: pointer; }
+.cc-thread-head button:hover { background: #F4F4F5; color: #18181B; }
+.cc-thread-list { margin: 0; padding: 6px 0; list-style: none; overflow-y: auto; min-height: 0; }
+.cc-thread-list li { display: flex; gap: 10px; padding: 8px 14px; }
+.cc-thread-face { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-size: 10px; font-weight: 700; }
+.cc-thread-who { display: flex; align-items: baseline; gap: 8px; margin: 0 0 2px; font-size: 12px; }
+.cc-thread-who strong { font-weight: 600; color: #18181B; }
+.cc-thread-who span { color: #A1A1AA; font-size: 11px; }
+.cc-thread-text { margin: 0; font-size: 13px; line-height: 19px; color: #27272A; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cc-thread-compose { display: flex; align-items: flex-end; gap: 6px; padding: 10px; border-top: 1px solid #F4F4F5; }
+.cc-thread:not(:has(.cc-thread-list)) .cc-thread-compose { border-top: 0; }
+.cc-thread-compose textarea { flex: 1; min-height: 34px; max-height: 140px; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 8px; background: #F4F4F5; font: inherit; font-size: 13px; line-height: 18px; color: #18181B; resize: none; outline: none; }
+.cc-thread-compose textarea:focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+.cc-thread-send { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 50%; background: #18A0FB; color: #FFFFFF; cursor: pointer; }
+.cc-thread-send:disabled { background: #E4E4E7; color: #A1A1AA; cursor: default; }
+.cc-thread-error { margin: 0; padding: 0 14px 10px; font-size: 12px; color: #B91C1C; }
+.cc-thread-hint { margin: 0; padding: 0 14px 10px; font-size: 11px; color: #A1A1AA; }
+.cc-viewport.is-commenting, .cc-viewport.is-commenting .cc-frame-hit { cursor: crosshair; }
+.cc-copy-list button > svg:first-child { flex-shrink: 0; color: #A1A1AA; }
+.cc-copy-list .cc-tree-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.cc-copy-go { flex-shrink: 0; color: #D4D4D8; }
+.cc-copy-list button:hover .cc-copy-go { color: #71717A; }
+
+/* Settings read clearly (Framer-like): the email panel sits on white like block settings do, and
+   every field in the inspector has a fill you can see against it. */
+.eds-prototype-inspector .cc-email-panel { background: #FFFFFF; }
+.eds-prototype-inspector :is(.cc-field, .cc-prop, .cc-utm, .eds-advanced-input, .eds-show-when, .eds-social-card) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, textarea) { background-color: #F0F0F2; }
+.eds-prototype-inspector :is(.cc-field, .cc-prop, .cc-utm, .eds-advanced-input, .eds-show-when, .eds-social-card) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, textarea):hover:not(:focus):not(:disabled) { background-color: #E8E8EB; }
+.eds-prototype-inspector :is(.cc-field, .cc-prop, .cc-utm, .eds-advanced-input, .eds-show-when, .eds-social-card) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), select, textarea):focus { }
+.eds-prototype-inspector :is(.cc-field, .cc-prop, .cc-utm) :is(input, select, textarea)::placeholder { color: #9A9AA2; }
+/* QA L3-BUG-08, 25 Nov 2026: the email panel's fields are a fill with no border, so the app's focus style (a darker
+   grey edge, index.css) had no edge to darken and keyboard focus showed nothing. A clear 1px edge lets it show; the
+   padding gives that pixel back, so the text stays where it was. */
+.eds-prototype-inspector .cc-email-panel :is(.cc-field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]), input.cc-timing-note) { border: 1px solid transparent; padding: 0 9px; }
+.eds-prototype-inspector .cc-email-panel .cc-field textarea { border: 1px solid transparent; padding: 7px 9px; }
+.eds-prototype-inspector .cc-email-panel .cc-field select { border: 1px solid transparent; padding-left: 9px; }
+.eds-prototype-inspector .cc-email-panel .cc-panel-title input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { border: 1px solid transparent; padding: 0 1px; }
+.eds-prototype-inspector .cc-email-panel .cc-timing-day:focus-within { box-shadow: 0 0 0 1px #A1A1AA; }
+
+
+/* Comments sidebar on the overview while commenting (Figma's comments list) */
+.cc-comments-side .cc-right-head > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cc-comments-close { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: #52525B; }
+.cc-comments-close:hover { background: #F4F4F5; color: #18181B; }
+.cc-comments-side .cc-right-body { gap: 16px; }
+.cc-comments-filter { align-self: flex-start; font-size: 12px; font-weight: 500; color: #0A79CC; }
+.cc-comments-filter:hover { text-decoration: underline; }
+.cc-comments-empty { padding: 24px 4px; text-align: center; }
+.cc-comments-empty strong { display: block; font-size: 13px; font-weight: 600; color: #18181B; }
+.cc-comments-empty p { margin-top: 4px; font-size: 12px; line-height: 17px; color: #71717A; }
+.cc-comments-group h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: #71717A; }
+.cc-comments-group ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cc-comments-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 8px; border-radius: 10px; text-align: left; }
+.cc-comments-item:hover { background: #F4F4F5; }
+.cc-comments-item.is-open { background: #E9F5FF; }
+.cc-comments-item.is-resolved { opacity: .6; }
+.cc-comments-item-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cc-comments-item-text { font-size: 12px; line-height: 17px; color: #27272A; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.cc-comments-item small { font-size: 11px; color: #A1A1AA; }
+
+/* Linked variants on the board: labelled with the email they follow, set in under it in the list */
+.cc-row-title .cc-row-variant { color: #0A79CC; }
+.cc-tree-email.is-variant { padding-left: 14px; }
+.cc-tree-variant { flex: none; height: 18px; padding: 0 6px; border-radius: 999px; background: #E8F5FE; color: #0A79CC; font-size: 11px; font-weight: 500; line-height: 18px; }
+.cc-right-body .cc-secondary { justify-content: center; margin-top: 8px; }
+/* Background image address: one grey field like the panel's others, not a bordered box around a grey input. */
+.eds-bg-address .eds-layout-setting { display: flex; flex-direction: column; gap: 6px; }
+.eds-prototype-inspector .eds-bg-address .eds-layout-setting-input { height: auto; padding: 0; border: 0; border-radius: 8px; background: transparent; box-shadow: none; }
+.eds-prototype-inspector .eds-bg-address .eds-layout-setting-input input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]) { width: 100%; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: #F4F4F5; box-shadow: none; font-size: 12px; color: #18181B; }
+.eds-prototype-inspector .eds-bg-address .eds-layout-setting-input input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):focus { box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.35); }
+
+/* The editor's language, beside Visual and Code */
+.eds-language-switch { position: relative; margin-left: 6px; }
+.eds-language-button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 9px; background: #F4F4F5; color: #18181B; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.eds-language-button:hover { background: #ECECEF; }
+.eds-language-button svg { color: #52525B; }
+.eds-language-button.is-translated { background: #E9F5FF; color: #0A79CC; }
+.eds-language-button.is-translated svg { color: #18A0FB; }
+.eds-language-menu[role=menu] { left: 0; right: auto; top: calc(100% + 6px); width: 280px; }
+.eds-language-menu button[role=menuitemradio] { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 8px; font-size: 13px; color: #18181B; text-align: left; }
+.eds-language-menu button[role=menuitemradio]:hover { background: #F4F4F5; }
+.eds-language-menu button[aria-checked=true] { color: #0A79CC; font-weight: 600; }
+.eds-language-name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eds-language-name small { font-size: 11px; font-weight: 400; color: #A1A1AA; }
+.eds-language-check { flex: none; color: #18A0FB; }
+.eds-language-menu .eds-language-add { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 4px; color: #0A79CC; }
+/* Editing a language: what it means, and the way back */
+.eds-language-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; background: #E9F5FF; color: #0A5C9E; font-size: 13px; }
+.eds-language-bar > div { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.eds-language-bar strong { font-weight: 600; color: #0A79CC; }
+.eds-language-bar .eds-language-saving { font-size: 12px; color: #3B82B6; }
+@media (max-width: 900px) { .eds-language-bar { align-items: flex-start; flex-direction: column; } }

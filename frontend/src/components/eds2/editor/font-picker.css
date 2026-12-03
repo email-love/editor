@@ -1,0 +1,20 @@
+/* The searchable font list (FontPicker.jsx): in the email editor and on Brand styles. */
+.eds-font-picker { position: relative; }
+.eds-font-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; width: 160px; height: 30px; padding: 0 8px 0 10px; border: 0; border-radius: 8px; background: #F0F0F2; font-size: 12px; color: #18181B; text-align: left; }
+.eds-font-trigger:hover:not(:disabled) { background: #E8E8EB; }
+.eds-font-trigger:disabled { opacity: .6; cursor: not-allowed; }
+.eds-font-trigger span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.eds-font-trigger svg { flex: none; color: #71717A; }
+.eds-font-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; display: flex; flex-direction: column; width: 288px; max-height: min(420px, 60vh); padding: 4px; border: 1px solid #ECECEE; border-radius: 12px; background: #FFFFFF; box-shadow: 0 16px 40px rgba(24, 24, 27, 0.16), 0 2px 6px rgba(24, 24, 27, 0.06); }
+.eds-font-search { display: flex; align-items: center; gap: 8px; flex: none; height: 34px; margin: 2px 2px 4px; padding: 0 10px; border-radius: 8px; background: #F4F4F5; color: #71717A; }
+.eds-prototype-inspector .eds-font-search input, .eds-font-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; font-size: 13px; color: #18181B; }
+.eds-font-pop ul { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.eds-font-group { margin: 8px 10px 4px; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #A1A1AA; }
+.eds-font-pop [role=option] { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; color: #18181B; }
+.eds-font-pop [role=option] span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; line-height: 20px; }
+.eds-font-pop [role=option] small { flex: none; font-size: 11px; color: #A1A1AA; }
+.eds-font-pop [role=option] svg { flex: none; color: #18A0FB; }
+.eds-font-pop [role=option][data-active=true] { background: #F4F4F5; }
+.eds-font-pop [role=option][aria-selected=true] span { color: #0A79CC; font-weight: 600; }
+.eds-font-empty, .eds-font-more { padding: 10px; font-size: 12px; color: #A1A1AA; text-align: center; }
+.eds-font-pop.is-up { top: auto; bottom: calc(100% + 6px); }

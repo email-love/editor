@@ -1,0 +1,27 @@
+/* The SDK's frame round the editor's own parts. */
+.el-editor { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 480px; background: var(--bg-page); color: var(--text); font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 400; font-style: normal; text-align: start; text-transform: none; letter-spacing: normal; word-spacing: normal; white-space: normal; }
+.el-editor-message { align-items: center; justify-content: center; gap: 8px; }
+.el-editor-bar { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; background: #fff; }
+.el-editor-bar-group { display: flex; gap: 4px; }
+.el-editor-bar .ui-segments button { display: inline-flex; align-items: center; gap: 6px; }
+.el-editor-status { margin-left: auto; font-size: 13px; color: var(--text-secondary); }
+.el-editor-status.is-save-failed, .el-editor-status.is-load-failed { color: var(--danger); }
+.el-editor-status button { margin-left: 8px; text-decoration: underline; }
+.el-editor-body { display: grid; grid-template-columns: auto minmax(0, 1fr) 300px; flex: 1; min-height: 0; }
+.el-editor-left { display: flex; flex-direction: column; width: 264px; min-width: 0; min-height: 0; overflow: hidden; padding: 12px; background: #fff; }
+.el-editor-left > .eds-component-library { flex: 1; width: 100%; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.el-editor-left .eds-component-list { flex: 1; min-height: 0; overflow: auto; }
+.el-editor-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+.el-editor-tabs button { padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.el-editor-tabs button[aria-selected='true'] { background: var(--primary-tint); color: var(--primary-hover); }
+.el-editor-canvas { position: relative; grid-column: 2; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.el-editor-canvas > .eds-canvas-scroll { flex: 1; min-height: 0; overflow: auto; }
+.el-editor-right { grid-column: 3; position: static; width: auto; min-height: 0; overflow: auto; background: #fff; }
+.el-editor-details { display: grid; gap: 16px; padding: 16px; }
+.el-editor-details h2 { font-size: 15px; }
+.el-editor-details label { display: grid; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.el-editor-details :is(input, textarea) { padding: 8px 10px; border-radius: 8px; background: var(--bg-tint); color: var(--text); font: inherit; }
+.el-editor-details p { font-size: 13px; color: var(--text-secondary); }
+.el-editor-badge { align-self: flex-end; margin: 4px 12px 8px; padding: 2px 10px; border-radius: 999px; background: #fff; color: var(--text-secondary); font-size: 12px; text-decoration: none; box-shadow: var(--shadow-sm); }
+.el-editor-message .el-editor-badge { align-self: center; }
+.el-editor-badge:hover { color: var(--text); }

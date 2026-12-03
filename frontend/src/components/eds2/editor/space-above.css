@@ -1,0 +1,12 @@
+/* A section's space above it (SpaceAboveSection.jsx): Brand or Custom, then desktop and phone sizes. */
+.cc-space-above { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #F4F4F5; }
+.cc-space-above-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cc-space-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: #F4F4F5; }
+.cc-space-seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font-size: 12px; color: #52525B; cursor: pointer; }
+.cc-space-seg button[aria-pressed=true] { background: #FFFFFF; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08); font-weight: 600; color: #0A79CC; }
+.cc-space-seg button:disabled { cursor: default; opacity: 0.6; }
+.cc-space-above-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cc-space-above-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #52525B; }
+/* A section's padding (PaddingSection.jsx): Reset beside its title. */
+.cc-padding-reset { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: #F4F4F5; font-size: 12px; color: #52525B; cursor: pointer; }
+.cc-padding-reset:hover { background: #E4E4E7; }

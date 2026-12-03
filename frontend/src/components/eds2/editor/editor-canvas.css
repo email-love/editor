@@ -1,0 +1,90 @@
+/* Layers drawn over the email (the canvas's overlay root, or the page in the standalone editor), low to high.
+   One scale, so a teammate's presence never covers your own selection, its tools or a menu:
+     --eds-z-row-tags   10  device and Show when tags on rows
+     --eds-z-presence   11  teammates' outlines and name tags (their pointers are on the canvas, under all of these)
+     --eds-z-selection  12  your selection outline
+     --eds-z-tools      14  your selection label and actions, and the menus they open
+     --eds-z-handle     16  your row's move handle
+     --eds-z-drop       40  the drop line while moving a row
+   Menus and popovers elsewhere in the editor sit above the whole overlay root (it is z-index 30).
+   Your text toolbar and its menus live inside the email's frame, under every layer here, so no z-index can lift
+   them: teammates' outlines leave a gap over them, name tags move off them and pointers hide (remoteSelections.js). */
+:root { --eds-z-row-tags: 10; --eds-z-presence: 11; --eds-z-selection: 12; --eds-z-tools: 14; --eds-z-handle: 16; --eds-z-drop: 40; }
+.eds-canvas-scroll { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px 40px; position: relative; }
+.eds-canvas-help { color: #71717a; font-size: 12px; text-align: center; padding: 0 0 10px; }
+.eds-canvas-module-actions { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; gap: 5px; min-height: 40px; max-width: 660px; margin: 0 auto 12px; padding: 5px 10px; background: #fff; border: 1px solid #e4e4e7; border-radius: 6px; }
+.eds-canvas-selected-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; font-size: 12px; font-weight: 600; color: #3f3f46; }
+.eds-canvas-module-actions button { display: inline-flex; justify-content: center; align-items: center; padding: 6px; border-radius: 4px; color: #3f3f46; background: transparent; border: 0; }
+.eds-canvas-module-actions button:hover:not(:disabled) { background: #f4f4f5; }
+.eds-canvas-module-actions button:disabled { opacity: .3; cursor: not-allowed; }
+.eds-canvas-render-status { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #71717a; }
+.eds-canvas-host { margin: 0 auto; position: relative; min-height: 200px; background: white; box-shadow: 0 0 0 1px #e4e4e7; }
+.eds-canvas-host .eds-canvas { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.eds-canvas-host .eds-canvas-frame { display: block; width: 100%; height: 100%; border: 0; outline: none; background: var(--eds-frame-bg, white); }
+.eds-canvas-error { max-width: 660px; margin: 10px auto; padding: 12px; border: 1px solid #fca5a5; color: #991b1b; background: #fef2f2; font-size: 13px; }
+.eds-canvas-empty { max-width: 600px; margin: 0 auto 15px; padding: 25px; text-align: center; color: #71717a; border: 1px dashed #a1a1aa; border-radius: 5px; }
+.eds-canvas-drop-line { position:fixed; pointer-events:none; z-index:var(--eds-z-drop); height:2px; margin-top:-1px; border-radius:2px; background:#18A0FB; box-shadow:0 0 0 1px rgba(255,255,255,.85), 0 0 10px rgba(24,160,251,.45); animation:eds-drop-fade .14s ease-out; }
+.eds-canvas-drop-line i { position:absolute; top:50%; width:8px; height:8px; margin-top:-4px; box-sizing:border-box; border-radius:50%; background:#fff; border:2px solid #18A0FB; }
+.eds-canvas-drop-line i:first-child { left:-4px; }
+.eds-canvas-drop-line i:nth-child(2) { right:-4px; }
+.eds-canvas-drop-line span { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:inline-flex; align-items:center; gap:5px; padding:4px 10px 4px 8px; border-radius:999px; background:#18A0FB; color:#fff; font:700 10px/12px Inter, system-ui, sans-serif; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; box-shadow:0 0 0 2px #fff, 0 6px 16px rgba(10,121,204,.35); animation:eds-drop-pop .16s cubic-bezier(.2,.8,.2,1); }
+@keyframes eds-drop-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes eds-drop-pop { from { transform:translate(-50%,-50%) scale(.85); } to { transform:translate(-50%,-50%) scale(1); } }
+
+.eds-canvas-stage { position: relative; margin: 0 auto; }
+.eds-canvas-stage > .eds-canvas-empty { position: relative; z-index: 2; grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: center; margin: 18px; min-height: 324px; box-sizing: border-box; max-width: none; pointer-events: none; background: #fff; }
+.eds-canvas-stage:has(> .eds-canvas-empty) { display: grid; min-height: 360px; }
+.eds-canvas-stage:has(> .eds-canvas-empty) > .eds-canvas-host { grid-area: 1 / 1; height: 100% !important; }
+
+.eds-canvas-pending { max-width:660px; margin:0 auto 10px; color:#64748b; font-size:12px; text-align:center; }
+
+.eds-selection-box { position:fixed; z-index:var(--eds-z-selection); pointer-events:none; box-sizing:border-box; border:2px solid #18A0FB; }
+.eds-selection-box.is-row { background:rgba(24,160,251,.13); }
+.eds-selection-label { position:fixed; z-index:var(--eds-z-tools); display:flex; align-items:center; background:#18A0FB; color:white; border-radius:5px 5px 5px 0; height:22px; max-width:260px; overflow:hidden; white-space:nowrap; font:600 12px/1 Arial,sans-serif; padding:0 9px; gap:6px; transform:translateY(-100%); box-shadow:0 1px 4px rgba(24,24,27,.18); }
+.eds-selection-label button { padding:3px 0; opacity:.9; }
+.eds-selection-label button:hover { text-decoration:underline; }
+.eds-selection-actions { position:fixed; z-index:var(--eds-z-tools); display:flex; transform:translateX(-100%); background:#18A0FB; border-radius:0 0 4px 4px; box-shadow:0 3px 8px #0001; }
+.eds-selection-actions button { display:flex; align-items:center; justify-content:center; width:32px; height:31px; color:white; border:0; border-left:1px solid #ffffff50; }
+.eds-selection-actions button:hover:not(:disabled) { background:#0A79CC; }
+.eds-selection-actions button:disabled { opacity:.35; }
+.eds-row-move-handle { position:fixed; z-index:var(--eds-z-handle); display:flex; align-items:center; justify-content:center; width:38px; height:38px; border:2px solid white; border-radius:50%; color:white; background:#18A0FB; box-shadow:0 2px 6px #0002; cursor:grab; touch-action:none; }
+.eds-row-move-handle:hover, .eds-row-move-handle:focus-visible { background:#0A79CC; outline:2px solid #bae6fd; }
+.eds-row-move-handle:active, .eds-row-move-handle.is-dragging { cursor:grabbing; }
+/* A content item's move handle: the same, smaller, on the item's right edge; the row's is on the left (canvasHandles.js). */
+.eds-content-move-handle { position:fixed; z-index:var(--eds-z-handle); display:flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:2px solid white; border-radius:50%; color:white; background:#18A0FB; box-shadow:0 2px 6px rgba(0,0,0,.22); cursor:grab; touch-action:none; }
+.eds-content-move-handle svg { width:16px; height:16px; display:block; }
+.eds-content-move-handle:hover, .eds-content-move-handle:focus-visible { background:#0A79CC; outline:2px solid #bae6fd; }
+.eds-content-move-handle:active, .eds-content-move-handle.is-dragging { cursor:grabbing; }
+.eds-content-move-handle.is-stays { background:#71717a; cursor:not-allowed; }
+.eds-content-move-handle.is-stays:hover { background:#52525b; outline-color:#e4e4e7; }
+/* Content chips hang under the selection's bottom-right, beside its actions (Beefree's placement), so they never cover left-aligned copy. */
+.eds-selection-label.is-content { transform:translateX(-100%); height:31px; border-radius:0 0 0 6px; padding:0 10px; box-shadow:none; }
+/* While typing, the bar moves above the block's top right when the text toolbar takes its place underneath (selectionBar.js). */
+.eds-selection-label.is-content.is-above { border-radius:6px 0 0 0; }
+.eds-selection-actions.is-above { border-radius:4px 4px 0 0; }
+/* Pre-built components use Figma's component purple; rows and content stay blue. */
+.eds-selection-box.is-component { border-color:#9747FF; }
+.eds-selection-box.is-row.is-component { background:rgba(151,71,255,.07); }
+.eds-selection-label.is-component, .eds-selection-actions.is-component { background:#9747FF; }
+.eds-selection-actions.is-component button:hover:not(:disabled) { background:#7B2FE0; }
+.eds-row-move-handle.is-component { background:#9747FF; }
+.eds-row-move-handle.is-component:hover, .eds-row-move-handle.is-component:focus-visible { background:#7B2FE0; outline-color:#E4CCFF; }
+.eds-canvas-stage.is-full .eds-canvas-host { box-shadow:none; background:var(--eds-frame-bg, white); }
+/* A light tint keeps a selected row's own background colour readable. */
+.eds-selection-box.is-row { background:rgba(24,160,251,.05); }
+.eds-selection-label { max-width:380px; font-family:Inter, system-ui, sans-serif; }
+.eds-selection-label span { overflow:hidden; text-overflow:ellipsis; }
+.eds-selection-label svg { flex:none; }
+
+/* Teammates on the same email (live presence) */
+.eds-remote-box { position:fixed; z-index:var(--eds-z-presence); pointer-events:none; box-sizing:border-box; border:2px solid var(--remote-color, #52525B); border-radius:2px; box-shadow:0 0 0 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.9); }
+.eds-remote-box.is-editing { background:color-mix(in srgb, var(--remote-color, #52525B) 8%, transparent); }
+.eds-remote-tag { position:fixed; z-index:var(--eds-z-presence); pointer-events:none; transform:translate(-100%, -100%); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; height:20px; padding:0 8px; border-radius:5px 5px 0 5px; background:var(--remote-color, #52525B); color:#fff; font:600 11px/20px Arial,sans-serif; box-shadow:0 0 0 1px rgba(255,255,255,.9); }
+/* Moved off your text toolbar: hangs inside the outline, just below its top edge. */
+.eds-remote-tag.is-inside { transform:translateX(-100%); border-radius:5px 0 5px 5px; }
+.eds-device-tag { position:fixed; z-index:var(--eds-z-row-tags); pointer-events:none; transform:translateX(-100%); display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px; border-radius:999px; background:rgba(24,24,27,.82); color:#fff; font:600 11px/20px Arial,sans-serif; white-space:nowrap; }
+.eds-device-tag.is-desktop { background:rgba(82,82,91,.75); }
+/* Show when: the section's condition, top right (the block's name label is top left). */
+.eds-when-tag { position:fixed; z-index:var(--eds-z-row-tags); pointer-events:none; transform:translateX(-100%); display:inline-flex; align-items:center; gap:5px; max-width:280px; height:20px; padding:0 8px; border-radius:999px; background:rgba(151,71,255,.9); color:#fff; font:600 11px/20px ui-monospace, SFMono-Regular, Menlo, monospace; white-space:nowrap; }
+.eds-when-tag span { overflow:hidden; text-overflow:ellipsis; }
+.eds-when-tag svg { flex-shrink:0; }

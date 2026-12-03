@@ -1,0 +1,298 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Lato:wght@400;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* primary - sky */
+  --primary:            #18A0FB;  /* buttons, selection, focus, checked */
+  --primary-hover:      #0A79CC;  /* hover fills + links in running text */
+  --primary-pressed:    #0968B3;
+  --primary-tint:       #E9F5FF;  /* active nav, selected rows */
+  --primary-tint-hover: #D3EBFF;
+  /* The current page in a menu (the Builder sidebar, and Settings', Brand styles' and AI knowledge's own menus): one blue */
+  --nav-current-bg:     #D3EBFF;
+  --nav-current-icon:   #18A0FB;
+
+  /* neutrals - Tailwind zinc, named by job */
+  --bg-page:        #F7F7F8;
+  --bg-tint:        #F4F4F5;
+  --border:         #E4E4E7;
+  --border-strong:  #D4D4D8;   /* input + button edges */
+  --text-disabled:  #A1A1AA;
+  --text-muted:     #71717A;   /* captions, timestamps */
+  --text-secondary: #52525B;
+  --icon:           #3F3F46;
+  --text:           #18181B;
+
+  /* brand - logo + marketing moments only */
+  --brand: #EB3656;
+
+  /* semantic: text / dot / tint */
+  --success: #15803D;  --success-dot: #22C55E;  --success-tint: #F0FDF4;
+  --warning: #92400E;  --warning-dot: #F59E0B;  --warning-tint: #FFFBEB;
+  --danger:  #B91C1C;  --danger-dot:  #EF4444;  --danger-tint:  #FEF2F2;
+  --ai:      #4F46E5;  --ai-text:     #4338CA;  --ai-tint:      #EEF2FF;
+
+  /* email canvas - behind customer emails, never restyled */
+  --canvas: #F4F4F4;
+
+  /* elevation */
+  --shadow-sm: 0 1px 2px rgba(24,24,27,.06);
+  --shadow-lg: 0 8px 24px rgba(24,24,27,.14);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
+code {
+  font-family: 'Geist Mono', Menlo,
+    monospace;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 240ms;
+  --ease-out: cubic-bezier(.2,0,0,1);
+  --primary-top: #33ADFF;
+  --primary-top-hover: #2AA6F7;
+  --primary-bottom-hover: #0F93EC;
+}
+@layer components {
+  .ui-button { @apply inline-flex items-center justify-center gap-2 h-9 px-4 rounded text-body font-medium whitespace-nowrap; transition: background-color var(--dur-fast), transform var(--dur-fast); }
+  .ui-button:active:not(:disabled) { transform: scale(.98); }
+  .ui-button-primary { @apply text-white font-semibold; background-image: linear-gradient(to bottom, var(--primary-top), var(--primary)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 2px rgba(9,104,179,.4); }
+  .ui-button-primary:hover { background-image: linear-gradient(to bottom, var(--primary-top-hover), var(--primary-bottom-hover)); }
+  .ui-button-secondary { @apply bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-100; }
+  .ui-button-ghost { @apply text-zinc-700 hover:bg-zinc-100 px-3; }
+  .ui-button-danger { @apply bg-white text-danger border border-zinc-300 hover:bg-danger-tint; }
+  .ui-button-danger-filled { @apply bg-danger text-white; }
+  .ui-button:disabled { @apply text-zinc-400 bg-zinc-100 cursor-not-allowed shadow-none; background-image: none; }
+  .ui-input { @apply h-9 px-3 rounded border border-zinc-300 text-body text-zinc-900 bg-white; }
+  .ui-chip { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-caption font-medium whitespace-nowrap; }
+  .ui-chip-neutral { @apply bg-zinc-100 text-zinc-700; }
+  .ui-chip-warning { @apply bg-warning-tint text-warning; }
+  .ui-chip-success { @apply bg-success-tint text-success; }
+  .ui-chip-primary { @apply bg-primary-tint text-zinc-900; }
+  .ui-chip-danger { @apply bg-danger-tint text-danger; }
+  .ui-chip-dot { @apply w-1.5 h-1.5 rounded-full bg-current; }
+  .ui-toasts { @apply fixed bottom-5 right-5 flex flex-col gap-3; z-index: 1000; width: min(340px, calc(100vw - 40px)); }
+  .ui-toast { @apply flex items-center gap-3 bg-white rounded-lg border border-zinc-200 shadow-md px-4 py-3; animation: toast-enter var(--dur-base) var(--ease-out); }
+  .ui-segments { @apply inline-flex items-center bg-zinc-100 rounded p-[3px] gap-1; }
+  .ui-segments button { @apply rounded-[6px] h-8 px-2 text-small text-zinc-600; }
+  .ui-segments button[aria-pressed="true"] { @apply bg-white shadow-sm text-zinc-900 font-semibold; }
+  .ui-panel { @apply w-80 shrink-0 bg-white rounded-lg border border-zinc-200 overflow-hidden; }
+  .ui-panel-header { @apply flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-200; }
+  .ui-card { @apply bg-white border border-zinc-200 rounded-lg; transition: transform var(--dur-fast), box-shadow var(--dur-fast); }
+  .ui-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+}
+/* Chrome only: iframe email documents never inherit these rules. */
+:where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Chrome draws a black tick on our lighter blue, and a white one on this. */
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: #0A79CC; }
+:where(input, select, textarea):disabled { background-color: var(--bg-tint); color: var(--text-disabled); }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes toast-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes toolbar-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes skeleton-shimmer { 0%,100% { background-color: #F4F4F5; } 50% { background-color: #FAFAFA; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 120ms !important; transition-duration: 120ms !important; scroll-behavior: auto !important; }
+  .ui-card:hover, .ui-button:active:not(:disabled) { transform: none; }
+  .ui-dialog, .ui-toast { animation-name: fade-in; }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+}
+.ui-dialog-surface { border: 0; padding: 0; margin: auto; background: white; border-radius: 12px; box-shadow: var(--shadow-lg); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow: auto; animation: dialog-enter var(--dur-slow) var(--ease-out); }
+.ui-dialog-surface.is-medium { width: min(760px, calc(100vw - 32px)); }
+.ui-dialog-surface.is-large { width: min(900px, calc(100vw - 32px)); }
+.ui-dialog-surface.is-wide { width: min(1100px, calc(100vw - 48px)); overflow: hidden; }
+.ui-dialog-surface::backdrop { background: rgba(24,24,27,.4); }
+.ui-dialog-surface > div { width: 100%; max-width: none; margin: 0; border-radius: 12px; box-shadow: none; }
+.ui-dialog-surface :is(h1,h2,h3) { font-size: 18px; line-height: 26px; }
+.ui-dialog-surface > div > :is(.p-6,.px-6) { padding-left: 20px; padding-right: 20px; }
+.ui-section-toolbar { animation: toolbar-enter var(--dur-base) var(--ease-out); }
+.ui-section-toolbar button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.ui-section-toolbar button:last-child { border-left: 1px solid var(--border); }
+.ui-panel > div, .ui-panel > section { width: 100%; border-left: 0; }
+@media (prefers-reduced-motion: reduce) { .ui-dialog-surface, .ui-section-toolbar { animation-name: fade-in; } }
+
+.builder-toolbar .ui-button-secondary { padding-left: 12px; padding-right: 12px; }
+
+/* Filter only the canvas background; iframe documents already simulate dark mode. */
+.email-preview-surface {
+  position: relative;
+  isolation: isolate;
+}
+.email-preview-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--email-preview-background, #f4f4f4);
+  background-image: var(--email-preview-image, none);
+  background-size: var(--email-preview-size, cover);
+  background-repeat: var(--email-preview-repeat, no-repeat);
+  background-position: var(--email-preview-position, center top);
+}
+.email-preview-surface[data-dark-preview="true"]::before {
+  filter: invert(1) hue-rotate(180deg);
+}
+.builder-save-status { display:inline-flex; align-items:center; gap:4px; flex:none; height:22px; padding:0 8px; border-radius:999px; background:#F4F4F5; color:#52525B; font-size:11px; font-weight:600; white-space:nowrap; }
+.builder-save-status[data-state=saved] { background:#ECFDF3; color:#15803D; }
+.builder-save-status[data-state=error] { background:#FEF2F2; color:#B91C1C; }
+.builder-save-status[data-state=idle]:empty { display:none; }
+
+
+/* ── Dialogs: one surface for every modal in Builder (canvas look: soft fill fields, gradient primary) ── */
+.ui-dialog { box-sizing: border-box; background: #FFFFFF; color: #18181B; border: 0; border-radius: 16px; padding: 24px; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; margin: auto; outline: none;
+  box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.06), 0 24px 64px -12px rgba(24, 24, 27, 0.28), 0 8px 20px -8px rgba(24, 24, 27, 0.12); animation: dialog-enter var(--dur-slow) var(--ease-out); }
+.ui-dialog-confirm { width: min(420px, calc(100vw - 32px)); }
+.ui-dialog-wide { width: min(680px, calc(100vw - 32px)); }
+/* Zembula's picker is a full page of its own: give it the screen, with one scrollbar, its own. */
+dialog.ui-dialog:has(.eds-zembula-frame) { width: min(1200px, calc(100vw - 48px)); overflow: hidden; }
+.eds-zembula-frame { display: block; width: 100%; height: min(860px, calc(100dvh - 200px)); border: 0; }
+.ui-dialog::backdrop, .ui-dialog-surface::backdrop { background: rgba(24, 24, 27, 0.32); backdrop-filter: blur(2px); }
+.ui-dialog-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.ui-dialog-heading { flex: 1; min-width: 0; }
+.ui-dialog-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; color: #18181B; }
+.ui-dialog-desc { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: #71717A; }
+.ui-dialog-close { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; margin: -4px -8px 0 0; border: 0; border-radius: 8px; background: transparent; color: #71717A; cursor: pointer; }
+.ui-dialog-close:hover { background: #F4F4F5; color: #18181B; }
+.ui-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.ui-dialog-body > :first-child { margin-top: 0; }
+
+/* Fields in any dialog: one class of weight, enough to beat the base reset, so a dialog's own classes still win. */
+.ui-dialog :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea) {
+  box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background-color: #F4F4F5;
+  font: inherit; font-size: 13px; font-weight: 400; color: #18181B; outline: none; transition: background-color .12s, border-color .12s, box-shadow .12s; }
+.ui-dialog :where(textarea) { padding: 10px 12px; line-height: 20px; resize: vertical; }
+.ui-dialog :where(select) { appearance: none; padding-right: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; }
+.ui-dialog :where(input, select, textarea):hover:not(:disabled):not(:focus) { background-color: #EDEDEF; }
+.ui-dialog :where(input, select, textarea):focus { border-color: #18A0FB; box-shadow: 0 0 0 3px rgba(24, 160, 251, 0.16); outline: none; }
+.ui-dialog :where(input, select, textarea):disabled { background-color: #F7F7F8; color: #A1A1AA; cursor: default; }
+.ui-dialog :where(input, textarea)::placeholder { color: #A1A1AA; }
+.ui-dialog :where(input[type=checkbox], input[type=radio]) { accent-color: #0A79CC; }
+
+/* Buttons in dialogs: the canvas's gradient primary and a soft secondary. */
+.ui-dialog :is(.ui-button, .campaign-primary, .campaign-secondary) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; height: 38px; padding: 0 16px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: none; cursor: pointer; transform: none; }
+.ui-dialog :is(.ui-button-primary, .campaign-primary) { background: linear-gradient(180deg, #33ADFF 0%, #18A0FB 100%); color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(24, 160, 251, 0.3); }
+.ui-dialog :is(.ui-button-primary, .campaign-primary):hover:not(:disabled) { background: linear-gradient(180deg, #2AA6F8 0%, #0F94EC 100%); }
+.ui-dialog :is(.ui-button-secondary, .campaign-secondary) { background: #F4F4F5; color: #18181B; }
+.ui-dialog :is(.ui-button-secondary, .campaign-secondary):hover:not(:disabled) { background: #EBEBED; }
+.ui-dialog .ui-button-ghost { background: transparent; color: #3F3F46; }
+.ui-dialog .ui-button-ghost:hover:not(:disabled) { background: #F4F4F5; }
+.ui-dialog :is(.ui-button, .campaign-primary, .campaign-secondary):disabled { background: #F1F1F3; color: #A1A1AA; box-shadow: none; opacity: 1; cursor: not-allowed; }
+
+/* Send a test email */
+
+/* Version history: one row per saved version */
+.ui-version-list { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin: 0 0 16px; padding: 0; list-style: none; }
+.ui-version-list button { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 8px; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; color: #18181B; text-align: left; cursor: pointer; }
+.ui-version-list button:hover:not(:disabled) { background: #F4F4F5; }
+.ui-version-list button[aria-pressed=true] { background: #EEF7FF; box-shadow: inset 0 0 0 1px #9DD4FA; }
+.ui-version-list strong { font-size: 13px; font-weight: 600; }
+.ui-version-list small { grid-column: 1 / -1; font-size: 12px; color: #71717A; }
+.ui-version-current { justify-self: start; padding: 1px 7px; border-radius: 999px; background: #ECFDF3; color: #15803D; font-size: 11px; font-weight: 600; }
+.ui-version-list .ui-version-more { display: block; color: #0A79CC; font-size: 12px; font-weight: 600; }
+.ui-version-list button.is-named strong { color: #0A79CC; }
+.ui-version-empty { padding: 12px; font-size: 12px; color: #71717A; }
+.ui-version-filter { margin: 0 0 10px; }
+.ui-version-name-current, .ui-version-name { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+.ui-version-name-current label, .ui-version-name label { font-size: 12px; font-weight: 600; color: #3F3F46; }
+.ui-version-name-current > span, .ui-version-name > span { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-version-name-current input, .ui-version-name input { flex: 1 1 200px; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid #E4E4E7; border-radius: 10px; font-size: 13px; }
+.ui-version-name-current input:focus, .ui-version-name input:focus { outline: 2px solid #18A0FB; outline-offset: -1px; border-color: transparent; }
+
+/* ── Dropdowns: where the browser allows it (Chrome 135+), the open list is Builder's too, not the
+   operating system's. Elsewhere selects keep the native list, so nothing breaks. ── */
+/* One look for every pop-up menu (Email Love, zoom, Share, the ⋯ menus, Social and attach), matching the styled select lists */
+:is(.cc-brand-menu, .cc-zoom-menu, .eds-share-menu, .eds-pop-menu, .eds-outline-menu, .eds-social-menu, .eds-chat-attach-menu, .campaign-menu)[role=menu] {
+  padding: 4px; border: 1px solid #ECECEE; border-radius: 12px; background: #FFFFFF;
+  box-shadow: 0 16px 40px rgba(24, 24, 27, 0.16), 0 2px 6px rgba(24, 24, 27, 0.06);
+}
+:is(.cc-brand-menu, .cc-zoom-menu, .eds-share-menu, .eds-pop-menu, .eds-outline-menu, .eds-social-menu, .campaign-menu) :is(button, a)[role=menuitem] {
+  min-height: 32px; height: auto; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 400; line-height: 18px; color: #18181B; white-space: nowrap;
+}
+:is(.cc-brand-menu, .cc-zoom-menu, .eds-share-menu, .eds-pop-menu, .eds-outline-menu, .eds-social-menu, .eds-chat-attach-menu, .campaign-menu) :is(button, a)[role=menuitem]:hover:not(:disabled) { background: #F4F4F5; }
+:is(.cc-brand-menu, .cc-zoom-menu, .eds-share-menu, .eds-pop-menu, .eds-outline-menu, .eds-social-menu, .eds-chat-attach-menu, .campaign-menu) :is(button, a)[role=menuitem]:disabled { color: #A1A1AA; background: transparent; cursor: default; }
+:is(.cc-brand-menu, .cc-zoom-menu, .eds-share-menu, .eds-pop-menu, .eds-outline-menu, .eds-social-menu, .campaign-menu) :is(button, a)[role=menuitem].is-danger { color: #B42318; }
+.cc-brand-menu[role=menu] { min-width: 220px; }
+
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  select:not([multiple]):not([size]) { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; background-image: none; cursor: pointer; }
+  .ui-dialog select:not([multiple]):not([size]) { padding-right: 12px; }
+  select:not([multiple]):not([size])::picker-icon { content: ''; flex-shrink: 0; width: 16px; height: 16px; transition: rotate .15s;
+    background: center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  /* One line, always. Older rules keep 32px on the right for a background-image arrow; the arrow now sits in that space,
+     at the right edge, and covers the end of a label too long to fit instead of wrapping it onto a second line. */
+  select:not([multiple]):not([size]) { position: relative; padding-right: 32px !important; white-space: nowrap; overflow: hidden; }
+  select:not([multiple]):not([size])::picker-icon { position: absolute; top: 0; right: 0; bottom: 0; height: auto; padding: 0 8px; background-color: inherit; background-origin: content-box; background-clip: border-box; }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+  select:not([multiple]):not([size])::picker(select) { margin-block: 4px; padding: 4px; border: 1px solid #ECECEE; border-radius: 12px; background: #FFFFFF; color: #18181B; font: inherit;
+    box-shadow: 0 16px 40px rgba(24, 24, 27, 0.16), 0 2px 6px rgba(24, 24, 27, 0.06); max-height: min(360px, 60vh); overflow-y: auto; }
+  select:not([multiple]):not([size]) option { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 6px 10px; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 400; line-height: 18px; color: #18181B; cursor: pointer; }
+  select:not([multiple]):not([size]) option:hover, select:not([multiple]):not([size]) option:focus-visible { background: #F4F4F5; outline: none; }
+  select:not([multiple]):not([size]) option:checked { background: transparent; color: #0A79CC; font-weight: 600; }
+  select:not([multiple]):not([size]) option:checked:hover { background: #F4F4F5; }
+  select:not([multiple]):not([size]) option::checkmark { order: 2; margin-inline-start: auto; content: ''; width: 16px; height: 16px;
+    background: center / 15px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2318A0FB' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  select:not([multiple]):not([size]) option:disabled { color: #A1A1AA; cursor: default; }
+  select:not([multiple]):not([size]) option:disabled:hover { background: transparent; }
+  select:not([multiple]):not([size]) optgroup { padding: 6px 0 2px; font-size: 11px; font-weight: 600; color: #71717A; }
+  select:not([multiple]):not([size]) optgroup + optgroup { margin-top: 4px; border-top: 1px solid #F4F4F5; }
+}
+
+
+/* Form fields never show a blue focus outline or ring. A focused field gets a darker grey edge (on fields with a border) and
+   its wrapper does the same; buttons, links and checkboxes keep their keyboard focus ring. */
+:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea, select):is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: #A1A1AA !important;
+}
+
+/* Every color in a color list shows its swatch, so a color with no name (a hex) can still be picked by eye. */
+@supports (appearance: base-select) {
+  select option[data-swatch]::before { content: ''; flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #d4d4d8; background: var(--swatch, transparent); }
+  select option[data-swatch="none"]::before { background: linear-gradient(to top right, transparent calc(50% - 1px), #ef4444 calc(50% - 1px), #ef4444 calc(50% + 1px), transparent calc(50% + 1px)) #fff; }
+}
+.eds-update-banner { display: flex; align-items: center; gap: 12px; padding: 10px 24px; border-bottom: 1px solid #BAE0FD; background: #F0F8FF; color: #0B3A5C; font-size: 13px; line-height: 18px; }
+.eds-update-banner > span { flex: 1; min-width: 0; }
